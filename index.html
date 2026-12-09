@@ -6331,7 +6331,7 @@ function rzRoadHtml(r,rc){const n=rc.cum.length-1,step=rc.tot<=6?1:rc.tot<=15?2:
  return `<h3 style="margin-top:14px">Feuille de route</h3><p class="small mute" style="margin:0 0 4px">Départ à ${esc(rStart||'09:00')}, rythme « ${esc((RPACE[rPace]||RPACE.normal)[0].toLowerCase())} » : règle-les dans « Avant de partir ». Temps de marche sans les pauses. Touche une ligne pour la voir sur la carte.</p>
  <table class="t"><thead><tr><th>Étape</th><th class="n">km</th><th class="n">Alt.</th><th class="n">Temps</th><th class="n">Heure</th></tr></thead><tbody>${rows.map(([i,l])=>{const h=rzT(rc,i),e=rzEle(r,i);return `<tr data-rzi="${i}"><td>${esc(l)}</td><td class="n">${km1(rc.cum[i])}</td><td class="n">${e!=null?Math.round(e)+' m':'–'}</td><td class="n">${hTxt(h)}</td><td class="n">${hm(new Date(t0.getTime()+h*36e5))}</td></tr>`}).join('')}</tbody></table>${(()=>{try{return rzNight(r,t0,rzT(rc,n))}catch(e){return ''}})()}`}
 function rzTopo(r){rzPerso();const D=rzProfData(r),rc=D?D.rc:rrRoute(r);
- let h=`<h3 style="margin-top:12px">Carte</h3><div class="rzlay" role="group" aria-label="Fond de carte">${Object.entries(RZT).map(([k,t])=>`<button data-rzl="${k}" aria-pressed="false">${t.l}</button>`).join('')}</div><div class="rzmap" id="rzMap"><p class="rzload">Chargement de la carte…</p></div><div class="rzmb"><button data-rz="fit">Tout le tracé</button><button data-rz="me">📍 Ma position</button><button data-rz="big">Agrandir</button></div><p class="rznote" id="rzNote"></p><p class="small mute" style="margin:4px 0 0"><span style="color:#3fb950">●</span> départ · les ronds numérotés sont les km${r.oneway?' · aller simple : le retour n’est pas compté':''}. Pince ou utilise + et − pour zoomer.</p>`;
+ let h=`<h3 style="margin-top:12px">Carte</h3><div class="rzlay" role="group" aria-label="Fond de carte">${Object.entries(RZT).map(([k,t])=>`<button data-rzl="${k}" aria-pressed="false">${t.l}</button>`).join('')}</div><div class="rzmap" id="rzMap"><p class="rzload">Chargement de la carte…</p></div><div class="rzmb"><button data-rz="fit">Tout le tracé</button><button data-rz="me">📍 Ma position</button><button data-rz="big">Agrandir</button><button data-rz="off">${RZU.off&&RZU.off[r.id]?'✓ Hors réseau':'📥 Hors réseau'}</button></div><p class="rznote" id="rzNote"></p><p class="small mute" style="margin:4px 0 0"><span style="color:#3fb950">●</span> départ · les ronds numérotés sont les km${r.oneway?' · aller simple : le retour n’est pas compté':''}. Pince ou utilise + et − pour zoomer.</p>`;
  h+=D?`<h3 style="margin-top:14px">Profil</h3>${rzProfHtml(D)}`:'<p class="small mute">Ce GPX n’a pas d’altitude : pas de profil.</p>';
  if(rc)h+=rzRoadHtml(r,rc);
  return h+`<label for="rzTx" style="margin-top:12px">Mon topo</label><textarea id="rzTx" placeholder="Accès, parking, balisage, points d’eau, passages délicats…">${esc(r.topo||'')}</textarea>`}
@@ -6347,10 +6347,32 @@ function rzLoadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();if(r
  rzLP=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(c);
   const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';s.onload=()=>ok();s.onerror=()=>{rzLP=null;ko()};document.head.appendChild(s)});return rzLP}
 const RZBM='Les fonds de carte (topo, IGN, swisstopo, satellite) ne peuvent pas s’afficher sur la page claude.ai : elle bloque toutes les images qui viennent d’Internet. Le tracé, le profil et le zoom marchent. Les cartes marcheront dans Chrome (ton lien GitHub Pages) ou dans l’appli Android.';
-function rzLayer(k,auto){if(!rzM)return;if(rzBlocked&&k!=='none'){const n=$('#rzNote');if(n){n.textContent=RZBM;try{n.animate([{opacity:.2},{opacity:1}],{duration:500})}catch(e){}}if(!auto&&navigator.vibrate)try{navigator.vibrate(30)}catch(e){}k='none'}else if(rzBlocked){const n=$('#rzNote');if(n)n.textContent=RZBM}const Lf=window.L,map=rzM.map;if(rzM.lay){map.removeLayer(rzM.lay);rzM.lay=null}
+function rzLayer(k,auto){if(!rzM)return;if(rzBlocked&&k!=='none'){const n=$('#rzNote');if(n){n.textContent=RZBM;try{n.animate([{opacity:.2},{opacity:1}],{duration:500})}catch(e){}}if(!auto&&navigator.vibrate)try{navigator.vibrate(30)}catch(e){}k='none'}else if(rzBlocked){const n=$('#rzNote');if(n)n.textContent=RZBM}const Lf=window.L,map=rzM.map;if(rzM.lay){map.removeLayer(rzM.lay);rzM.lay=null}rzM.k=null;
  for(const b of document.querySelectorAll('[data-rzl]'))b.setAttribute('aria-pressed',b.dataset.rzl===k);const T=RZT[k];if(!T||!T.u)return;
- const lay=Lf.tileLayer(T.u,T.o);let er=0,ok=0;lay.on('tileload',()=>{ok++});lay.on('tileerror',()=>{er++;if(er===4&&!ok&&rzM&&rzM.lay===lay){rzBlocked=true;rzLayer('none',true);const n=$('#rzNote');if(n)n.textContent=RZBM}});
- lay.addTo(map);rzM.lay=lay;if(!auto){RZU.lay=k;rzUSave()}}
+ const lay=Lf.tileLayer(T.u,T.o);let er=0,ok=0;lay.on('tileload',()=>{ok++});lay.on('tileerror',()=>{er++;if(er===4&&!ok&&rzM&&rzM.lay===lay&&!navigator.onLine){const n=$('#rzNote'),o=RZU.off&&rzM.r&&RZU.off[rzM.r.id];if(n)n.textContent='Pas de réseau : ce fond de carte n’a pas été téléchargé pour cette rando.'+(o&&RZT[o.k]?' Choisis « '+RZT[o.k].l+' ».':' Utilise « 📥 Hors réseau » avant de partir.');return}if(er===4&&!ok&&rzM&&rzM.lay===lay){rzBlocked=true;rzLayer('none',true);const n=$('#rzNote');if(n)n.textContent=RZBM}});
+ lay.addTo(map);rzM.lay=lay;rzM.k=k;if(!auto){RZU.lay=k;rzUSave()}}
+/* carte hors réseau : garde sur le téléphone les morceaux de carte autour du tracé (servis par sw.js) */
+const RZTILES='primal-tuiles';
+function rzTilesFor(r,k,zMax){const T=RZT[k],P=r.pts,set=new Set(),lat0=P[0][0]*Math.PI/180;
+ const tx=(lon,z)=>(lon+180)/360*2**z,ty=(lat,z)=>{const a=lat*Math.PI/180;return (1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*2**z};
+ for(let z=10;z<=zMax;z++){const n=2**z,tw=40075*Math.cos(lat0)/n,add=(x,y)=>{for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<n&&Y<n)set.add(z+'/'+X+'/'+Y)}};
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[i+1]||a,st=Math.max(1,Math.ceil(hav(a,b)/(tw/3)));for(let s=0;s<st;s++){const f=s/st;add(Math.floor(tx(a[1]+(b[1]-a[1])*f,z)),Math.floor(ty(a[0]+(b[0]-a[0])*f,z)))}}}
+ return [...set].map(s=>{const [z,x,y]=s.split('/');return T.u.replace('{s}','a').replace('{z}',z).replace('{x}',x).replace('{y}',y)})}
+async function rzOffline(r,b,note){
+ if(!('caches' in window)||!navigator.serviceWorker||!/^https?:$/.test(location.protocol)||!window.isSecureContext){note('La carte hors réseau marche depuis ton lien GitHub Pages, ouvert dans Chrome (pas sur la page claude.ai).');return}
+ const k=rzM&&rzM.k;if(!k||!RZT[k]||!RZT[k].u){note('Choisis d’abord un fond de carte (Topo, IGN ou Swisstopo), puis appuie à nouveau.');return}
+ if(k==='osm'){note('OpenStreetMap n’autorise pas le téléchargement de ses cartes. Choisis Topo, IGN, Swisstopo ou Satellite, puis appuie à nouveau.');return}
+ if(!navigator.onLine){note('Il faut du réseau pour télécharger la carte.');return}
+ try{await Promise.race([navigator.serviceWorker.ready,new Promise((_,ko)=>setTimeout(ko,6000))])}catch(e){note('Le mode hors réseau se prépare : recharge la page, puis réessaie.');return}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ let U=rzTilesFor(r,k,16);if(U.length>4000)U=rzTilesFor(r,k,15);if(U.length>4000)U=rzTilesFor(r,k,14);
+ const c=await caches.open(RZTILES);let i=0,done=0,okN=0,err=0,bytes=0;b.disabled=true;
+ const step=()=>{b.textContent='📥 '+Math.round(done/U.length*100)+' %';note('Téléchargement de la carte '+RZT[k].l+' : '+done+' / '+U.length+' morceaux. Garde cette page ouverte.')};step();
+ const work=async()=>{while(i<U.length){const u=U[i++];try{let h=await c.match(u);if(!h){const res=await fetch(u,{mode:'cors',credentials:'omit'});if(!res.ok)throw 0;bytes+=(await res.clone().blob()).size;await c.put(u,res)}okN++}catch(e){err++}done++;if(done%10===0||done===U.length)step()}};
+ await Promise.all([work(),work(),work(),work()]);b.disabled=false;
+ if(!okN){b.textContent='📥 Hors réseau';note('Le téléchargement n’a pas marché. Vérifie le réseau et réessaie.');return}
+ RZU.off=RZU.off||{};RZU.off[r.id]={k,n:okN,d:Date.now()};rzUSave();b.textContent='✓ Hors réseau';
+ note('✓ Carte '+RZT[k].l+' gardée sur le téléphone ('+okN+' morceaux'+(bytes?', ≈ '+(bytes/1048576).toFixed(1).replace('.',',')+' Mo':'')+'). Elle s’affichera sans réseau, jusqu’au zoom 16.'+(err?' '+err+' morceaux manquent : réappuie avec du réseau pour les reprendre.':''))}
 function rzBuildMap(r){const el=$('#rzMap');if(!el||rzCur!==r)return;const Lf=window.L;if(rzM&&rzM.map){try{rzM.map.remove()}catch(e){}}rzM=null;el.innerHTML='';
  const ll=r.pts.map(p=>[p[0],p[1]]),map=Lf.map(el,{zoomSnap:.5});rzM={map,r,lay:null,hov:null,me:null};
  const col=getComputedStyle(document.documentElement).getPropertyValue('--red').trim()||'#86b81c';
@@ -6361,7 +6383,8 @@ function rzBuildMap(r){const el=$('#rzMap');if(!el||rzCur!==r)return;const Lf=wi
  Lf.circleMarker(ll[0],{radius:8,color:'#fff',weight:2.5,fillColor:'#3fb950',fillOpacity:1}).bindTooltip('Départ').addTo(map);
  Lf.control.scale({imperial:false}).addTo(map);map.fitBounds(line.getBounds(),{padding:[24,24]});
  map.on('click',ev=>{let bi=0,bd=1e9;const q=[ev.latlng.lat,ev.latlng.lng];r.pts.forEach((p,i)=>{const d=hav(p,q);if(d<bd){bd=d;bi=i}});if(bd<.6)rzPick(bi)});
- rzLayer(rzBlocked?'none':RZU.lay||(rRegOf(r)==='Suisse'?'swiss':'topo'),true);
+ const offK=!navigator.onLine&&RZU.off&&RZU.off[r.id]&&RZU.off[r.id].k;
+ rzLayer(rzBlocked?'none':offK||RZU.lay||(rRegOf(r)==='Suisse'?'swiss':'topo'),true);
  setTimeout(()=>{try{map.invalidateSize();map.fitBounds(line.getBounds(),{padding:[24,24]})}catch(e){}},330)}
 function rzMount(r){rzCur=r;rzBindProf(r);if(!$('#rzMap')||!(r.pts&&r.pts.length>1))return;
  rzLoadLeaflet().then(()=>rzBuildMap(r)).catch(()=>{const m=$('#rzMap');if(m&&rzCur===r){m.classList.add('rzsvg');m.innerHTML=mapSvg(r.pts,300)}const n=$('#rzNote');if(n)n.textContent='Carte interactive indisponible (pas de connexion) : tracé simple affiché.'})}
@@ -6386,6 +6409,7 @@ sheetIn.addEventListener('click',e=>{const b=e.target.closest('[data-rz],[data-r
  if(k==='me'){b.disabled=true;note('Recherche de ta position…');rzLocate((ok,msg)=>{b.disabled=false;if(!ok){note(msg);return}const p=[rzGps.lat,rzGps.lon];note(`Tu es à ${km1(hav(p,r.pts[0]))} km à vol d’oiseau du départ.`);
   if(rzM&&rzM.map){const Lf=window.L;if(rzM.me)rzM.map.removeLayer(rzM.me);rzM.me=Lf.layerGroup([Lf.circle(p,{radius:Math.min(rzGps.acc||50,500),color:'#3fa9ff',weight:1,fillOpacity:.15}),Lf.circleMarker(p,{radius:7,color:'#fff',weight:2,fillColor:'#3fa9ff',fillOpacity:1})]).addTo(rzM.map);rzM.map.fitBounds(Lf.latLngBounds([p,...r.pts.map(x=>[x[0],x[1]])]),{padding:[24,24]})}});return}
  if(k==='here'){b.textContent='Recherche de ta position…';rzLocate((ok,msg)=>{if(ok){RZP.ref='gps';openRandoSheet(r.id)}else b.outerHTML=`<p class="rzmsg2">${esc(msg)}</p>`});return}
+ if(k==='off'){rzOffline(r,b,note);return}
  if(k==='gpx'){b.disabled=true;const nm=((r.name||'rando').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,60)||'rando')+'.gpx';rzSaveFile(nm,rzGpx(r)).then(m=>{b.disabled=false;b.textContent='⬇ '+m})}});
 sheetIn.addEventListener('input',e=>{if(e.target.id!=='rzTx'||!rzCur)return;const r=rzCur,v=e.target.value;clearTimeout(rzTT);rzTT=setTimeout(()=>{r.topo=v.slice(0,3000);save()},500)});
 /* badges rando supplémentaires */
@@ -6403,6 +6427,8 @@ for(const b of RZBADGE)if(!RBADGE.some(x=>x[0]===b[0]))RBADGE.push(b);
 
 /* ---------- démarrage ---------- */
 renderWods();renderTimers();renderRest();setSync('local');
+/* mode hors réseau (sw.js) : seulement sur le site publié, pas sur claude.ai ni en fichier local */
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&window.isSecureContext&&!/(^|.)claude.(ai|site)$|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (async()=>{
  const C=window.claude;if(!C||typeof C.use!=='function')return;
  try{
