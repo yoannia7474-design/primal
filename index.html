@@ -515,7 +515,7 @@ details.rprep{margin-top:14px;border:1px solid var(--line);border-radius:14px;pa
 .rrst>div{background:#151515;border:1px solid #2a2a2a;border-radius:12px;padding:8px 4px;text-align:center}
 .rrst span{display:block;font-size:11.5px;color:#a6a49d}.rrst b{font:700 21px var(--hf),sans-serif;white-space:nowrap}
 #rrun .rbar{margin:0;background:#262626}
-.rrmap{flex:1;min-height:180px;display:flex;flex-direction:column;justify-content:center}.rrmap svg{width:100%;height:auto;max-height:44vh}
+.rrmap{flex:1;min-height:180px;display:flex;flex-direction:column;justify-content:center;position:relative}.rrlf{flex:1;min-height:260px;border-radius:16px;overflow:hidden;background:#121212}#rrun .rrctr{position:absolute;top:10px;right:10px;z-index:500;padding:8px 12px;font-size:14px;border-radius:12px;background:#1c1c1c;border:1px solid #444}.rrmap>svg{width:100%;height:auto;max-height:44vh}
 .rrleg{display:flex;justify-content:center;gap:14px;font-size:12px;color:#a6a49d;margin-top:4px}.rrleg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .rrgps{text-align:center;color:#b9b7b0;font-size:14px}.rrgps.warn{color:#ff8a7a;font-weight:600}.rrnote{text-align:center;color:#777;font-size:12px}
 .rrctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rrctl button{min-height:64px;font-size:20px;font-weight:700}.rrctl .wide{grid-column:1/-1}
@@ -676,6 +676,9 @@ details.rprep{margin-top:14px;border:1px solid var(--line);border-radius:14px;pa
 :root[data-skin=arene] #run:is([data-kind=sets],[data-kind=list]) #rBig:not(:empty)::before{content:"/// Exercice en cours";display:block;font:italic 800 14px var(--hf),sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--redi);margin-bottom:2px}
 :root[data-skin=arene] #run[data-ph=rest]:is([data-kind=sets],[data-kind=list]) #rBig:not(:empty)::before{content:"/// Ensuite"}
 #rNext:empty{display:none}
+#run>#rSub,#run>#rBig,#run>#rNext{flex-shrink:0}
+#rBig .bsub{display:block;font-family:Barlow,sans-serif;font-size:15px;line-height:1.3;font-weight:500;font-style:normal;color:#b9b7b0;margin-top:3px;letter-spacing:0;text-transform:none}
+.nxi span small{display:block;font-family:Barlow,sans-serif;font-size:13px;line-height:1.3;font-weight:500;font-style:normal;color:#a9a7a0;margin-top:1px}
 :root[data-skin=arene] #rNext{margin-top:10px}:root[data-skin=arene] #rNext .sh{font-size:17px;margin:2px 0 6px;color:#d7d5ce}
 :root[data-skin=arene] #rNext .sh::before{content:"»";letter-spacing:0;font-style:normal}
 :root[data-skin=arene] .nxi,:root[data-skin=arene] .nxr{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#141416;border:1px solid #2a2a2f;border-radius:12px;padding:9px 14px;margin-bottom:6px;font-size:16px}
@@ -3426,23 +3429,23 @@ function spec(w){
  if(w.type==='sally'){const D=[4,3,5,2,6,3,3,10,2,4,5,3,2,9,3,4,12,2,3,5,4,2,6,3,4,10,3,5,2,4],U=[2,2,3,2,2,4,2,2,3,2,2,2,5,2,2,3,2,2,2,4,2,3,2,2,2,2,5,2,2,3];for(let r=0;r<30;r++){L.push({l:`REP ${r+1}/30`,t:D[r]*1000,sub:'↓ EN BAS, TIENS',v:'En bas'});L.push({l:`REP ${r+1}/30`,t:U[r]*1000,sub:'↑ MONTE',v:'Monte'})}}
  else if(w.type==='deathby'){const ev=w.every||60,inc=w.inc||1;for(let r=0;r<N;r++){const t2=w.moves.map(x=>`${(parseInt(x.r)||1)+inc*r} ${x.n}`).join(' + ');L.push({l:`${ev===60?'MINUTE':'INTERVALLE'} ${r+1}`,t:ev*1000,sub:t2,v:`${ev===60?'Minute':'Intervalle'} ${r+1} : ${t2}`})}}
  else if(w.type==='gain'){const st=w.gsteps,n=st.length;for(let r=0;r<N;r++){st.forEach((x,i)=>{const nx=st[i+1]||(r<N-1?st[0]:null),rt=N>1?`Tour ${r+1}/${N} · `:'';
-   L.push({l:x.n.toUpperCase(),t:x.t*1000,rest:/^repos$/i.test(x.n)?1:0,sub:rt+`Étape ${i+1}/${n}`+(nx?` · ensuite : ${nx.n}`:''),v:(i===0&&N>1?`Tour ${r+1}. `:'')+`${x.n}, ${sayDur(x.t)}`});
-   if(w.srest&&i<n-1)L.push({l:'PAUSE',t:w.srest*1000,rest:1,sub:rt+`Ensuite : ${st[i+1].n}`,v:'Pause'})});
-  if(w.rest&&r<N-1)L.push({l:'REPOS',t:w.rest*1000,rest:1,sub:`Tour ${r+2}/${N} ensuite`,v:`Repos, ${sayDur(w.rest)}`})}}
+   L.push({l:x.n.toUpperCase(),nm:x.n,t:x.t*1000,rest:/^repos$/i.test(x.n)?1:0,sub:rt+`Étape ${i+1}/${n}`,v:(i===0&&N>1?`Tour ${r+1}. `:'')+`${x.n}, ${sayDur(x.t)}`});
+   if(w.srest&&i<n-1)L.push({l:'PAUSE',nm:'Pause',t:w.srest*1000,rest:1,sub:rt+`Ensuite : ${st[i+1].n}`,v:'Pause'})});
+  if(w.rest&&r<N-1)L.push({l:'REPOS',nm:'Repos',t:w.rest*1000,rest:1,sub:`Tour ${r+2}/${N} ensuite`,v:`Repos, ${sayDur(w.rest)}`})}}
  else if(w.type==='flow'){w.moves.forEach((x,i)=>{const d=Math.max(5,num(x.r,30))*1000,nx=i+1;
-   if(x.side){L.push({l:x.n.toUpperCase(),t:d,sub:'Côté gauche · '+nx+'/'+w.moves.length,v:`${x.n}, côté gauche`});L.push({l:x.n.toUpperCase(),t:d,sub:'Côté droit · '+nx+'/'+w.moves.length,v:'Côté droit'})}
-   else L.push({l:x.n.toUpperCase(),t:d,sub:(x.d?x.d+' · ':'')+nx+'/'+w.moves.length,v:x.n})})}
+   if(x.side){L.push({l:x.n.toUpperCase(),nm:x.n,t:d,sub:'Côté gauche · '+nx+'/'+w.moves.length,v:`${x.n}, côté gauche`});L.push({l:x.n.toUpperCase(),nm:x.n,t:d,sub:'Côté droit · '+nx+'/'+w.moves.length,v:'Côté droit'})}
+   else L.push({l:x.n.toUpperCase(),nm:x.n,t:d,sub:(x.d?x.d+' · ':'')+nx+'/'+w.moves.length,v:x.n})})}
  else if(w.type==='emom'){for(let r=0;r<N;r++){const x=w.alt&&w.moves.length?w.moves[r%w.moves.length]:null,rs=x&&/^repos$/i.test(x.n);L.push({l:`${w.every===60?'MINUTE':'INTERVALLE'} ${r+1}/${N}`,t:w.every*1000,rest:rs?1:0,sub:x?(rs?'Repos':`${x.r?x.r+' ':''}${x.n}${x.kg?' — '+x.kg+' kg':''}`):undefined,v:`${w.every===60?'Minute':'Intervalle'} ${r+1}${x?', '+(rs?'repos':x.n):''}`})}}
  else if(w.type==='run'){
   const ps=(!w.act||w.act==='course')?paceS(w.pct):0,pt=ps?' · '+paceTxt(ps):'',pv=ps?', allure '+paceVoice(ps):'';
-  if(w.wu)L.push({l:'ÉCHAUFFEMENT',t:w.wu*60000,rest:1,v:`Échauffement, ${sayDur(w.wu*60)}, tranquille`});
-  if(w.segs){w.segs.forEach(([l,s,rs],i)=>L.push({l:l.toUpperCase(),t:s*1000,rest:rs?1:0,sub:`Bloc ${i+1}/${w.segs.length}`,v:`${l}, ${sayDur(s)}`}))}
+  if(w.wu)L.push({l:'ÉCHAUFFEMENT',nm:'Échauffement',t:w.wu*60000,rest:1,v:`Échauffement, ${sayDur(w.wu*60)}, tranquille`});
+  if(w.segs){w.segs.forEach(([l,s,rs],i)=>L.push({l:l.toUpperCase(),nm:l,t:s*1000,rest:rs?1:0,sub:`Bloc ${i+1}/${w.segs.length}`,v:`${l}, ${sayDur(s)}`}))}
   else{const B=Math.max(1,w.blocs||1);for(let b=0;b<B;b++){const bt=B>1?`Bloc ${b+1}/${B} · `:'';
-   for(let r=0;r<N;r++){L.push({l:N>1?'EFFORT':'COURSE',t:w.work*1000,sub:bt+(N>1?`Répétition ${r+1}/${N}`:'')+pt,v:(N>1?`${B>1&&r===0?'Bloc '+(b+1)+'. ':''}Effort, répétition ${r+1} sur ${N}`:`C’est parti pour ${sayDur(w.work)}`)+pv});
-    if(w.off&&r<N-1)L.push({l:'RÉCUP',t:w.off*1000,rest:1,sub:bt+`Après la répétition ${r+1}/${N}`,v:`Récup, ${sayDur(w.off)}`})}
-   if(b<B-1&&w.brest)L.push({l:'RÉCUP ENTRE BLOCS',t:w.brest*1000,rest:1,sub:`Bloc ${b+2}/${B} ensuite`,v:`Récupération entre les blocs, ${sayDur(w.brest)}`})}}
-  if(w.cd)L.push({l:'RETOUR AU CALME',t:w.cd*60000,rest:1,v:`Retour au calme, ${sayDur(w.cd*60)}`});
- } else {for(let r=0;r<N;r++){const x=w.per&&w.moves.length>1?w.moves[Math.floor(r/w.per)%w.moves.length]:null;L.push({l:'TRAVAIL',t:w.work*1000,sub:x?`${x.n} · round ${r%w.per+1}/${w.per}`:`Round ${r+1}/${N}`,v:x&&r%w.per===0?`${x.n}, round 1`:`Travail, round ${r+1}`});if(w.off&&r<N-1)L.push({l:'REPOS',t:w.off*1000,rest:1,sub:`Round ${r+2}/${N} ensuite`,v:'Repos'})}}
+   for(let r=0;r<N;r++){L.push({l:N>1?'EFFORT':'COURSE',nm:N>1?'Effort':'Course',t:w.work*1000,sub:bt+(N>1?`Répétition ${r+1}/${N}`:'')+pt,v:(N>1?`${B>1&&r===0?'Bloc '+(b+1)+'. ':''}Effort, répétition ${r+1} sur ${N}`:`C’est parti pour ${sayDur(w.work)}`)+pv});
+    if(w.off&&r<N-1)L.push({l:'RÉCUP',nm:'Récup',t:w.off*1000,rest:1,sub:bt+`Après la répétition ${r+1}/${N}`,v:`Récup, ${sayDur(w.off)}`})}
+   if(b<B-1&&w.brest)L.push({l:'RÉCUP ENTRE BLOCS',nm:'Récup entre les blocs',t:w.brest*1000,rest:1,sub:`Bloc ${b+2}/${B} ensuite`,v:`Récupération entre les blocs, ${sayDur(w.brest)}`})}}
+  if(w.cd)L.push({l:'RETOUR AU CALME',nm:'Retour au calme',t:w.cd*60000,rest:1,v:`Retour au calme, ${sayDur(w.cd*60)}`});
+ } else {for(let r=0;r<N;r++){const x=w.per&&w.moves.length>1?w.moves[Math.floor(r/w.per)%w.moves.length]:null;L.push({l:'TRAVAIL',nm:x?x.n:'Travail',t:w.work*1000,sub:x?`Round ${r%w.per+1}/${w.per}`:`Round ${r+1}/${N}`,v:x&&r%w.per===0?`${x.n}, round 1`:`Travail, round ${r+1}`});if(w.off&&r<N-1)L.push({l:'REPOS',nm:'Repos',t:w.off*1000,rest:1,sub:x?`Round ${(r+1)%w.per+1}/${w.per} ensuite`:`Round ${r+2}/${N} ensuite`,v:'Repos'})}}
  if(w.sets>1&&(w.type==='emom'||w.type==='tabata')){const one=L.splice(0);for(let s=0;s<w.sets;s++){for(const x of one)L.push({...x,sub:`Série ${s+1}/${w.sets}`+(x.sub?' · '+x.sub:'')});if(s<w.sets-1&&w.srest)L.push({l:'REPOS',t:w.srest*1000,rest:1,sub:`Série ${s+2}/${w.sets} ensuite`,v:`Fin de la série. Repos, ${sayDur(w.srest)}`})}}
  let acc=0;const ends=L.map(x=>acc+=x.t);
  return {kind:'list',list:L,ends,total:acc,every:0};
@@ -3556,12 +3559,12 @@ function arenaRun(){if(!R||!run.classList.contains('on'))return;const k=R.k;run.
  else if(k.kind==='up'){if(k.steps){lab='Palier';val=R.step+1;sm='/ '+k.steps.length;p=R.step/k.steps.length}else if(k.rounds>1){lab='Round';val=R.round+1;sm='/ '+k.rounds;p=R.round/k.rounds}else{lab='Tours';val=R.cnt||0}
   if(k.cap)p=t/k.cap;if(R.trk){const tt=R.trk.reduce((a,s)=>a+(s.tot||1),0),dd=R.trk.reduce((a,s)=>a+(s.tot?Math.min(s.done,s.tot):(s.done?1:0)),0);if(tt){p=dd/tt;lab='Reps';val=dd;sm='/ '+tt}}}
  else if(k.kind==='sets'){const pz=R.w.src==='Pyramide',cp=k.plan[Math.min(R.step,k.plan.length-1)];lab=pz?'Palier':'Série';val=pz?cp.gi+1:R.step+1;sm='/ '+(pz?k.ng:k.plan.length);p=R.step/k.plan.length;for(let j=R.step+(R.phase==='rest'?2:1);j<k.plan.length&&nx.length<2;j++){const q=k.plan[j],y=R.w.moves[q.i];nx.push([y.n+(pz?' · palier '+(q.gi+1):' · série '+(q.j+1)+'/'+q.of),y.r+' reps'+(y.kg?' · '+y.kg+' kg':'')])}}
- else if(k.kind==='list'){let idx=0;while(idx<k.ends.length-1&&t>=k.ends[idx])idx++;lab='Bloc';val=idx+1;sm='/ '+k.list.length;p=t/k.total;for(let j=idx+1;j<k.list.length&&nx.length<2;j++){const s=k.list[j];nx.push([s.sub||s.l,mmss(Math.round(s.t/1000))])}}
+ else if(k.kind==='list'){let idx=0;while(idx<k.ends.length-1&&t>=k.ends[idx])idx++;lab='Bloc';val=idx+1;sm='/ '+k.list.length;p=t/k.total;for(let j=idx+1;j<k.list.length&&nx.length<2;j++){const s=k.list[j];nx.push([s.nm||s.sub||s.l,mmss(Math.round(s.t/1000)),s.nm?s.sub||'':''])}}
  const pc=p==null?null:Math.round(Math.max(0,Math.min(1,p))*100);
  setH(L,lab?`<div class="l">${lab}</div><b>${val}</b><small>${sm}</small>`:'');
  setH(Rr,pc!=null?`<div class="l">Progrès</div><b>${pc} %</b><div class="bar"><i style="width:${pc}%"></i></div>`:'');
  const rs=k.kind==='up'&&k.rounds>1&&!k.steps?`<div class="nxr"><span>Repos entre les rounds</span><b>${k.rest?esc(mmss(Math.round(k.rest/1000))):'Aucun repos'}</b></div>`:k.kind==='down'&&k.count&&!k.am?'<div class="nxr"><span>Repos entre les tours</span><b>Aucun repos</b></div>':'';
- setH(N,(nx.length?`<div class="sh">Prochainement</div>${nx.map(([a,c])=>`<div class="nxi"><span>${esc(a)}</span><b>${esc(c)}</b></div>`).join('')}`:'')+rs)}
+ setH(N,(nx.length?`<div class="sh">Prochainement</div>${nx.map(([a,c,d])=>`<div class="nxi"><span>${esc(a)}${d?`<small>${esc(d)}</small>`:''}</span><b>${esc(c)}</b></div>`).join('')}`:'')+rs)}
 function tick(){
  if(!R)return;const k=R.k,cl=$('#rClock'),ph=$('#rPhase'),sub=$('#rSub'),big=$('#rBig');if(!cl)return;
  if(R.phase==='prep'){const rem=R.prepEnd-now();secBeep(rem,true);cl.textContent=Math.max(1,Math.ceil(rem/1000));
@@ -3597,8 +3600,8 @@ function tick(){
  if(k.every){const b=Math.floor(t/k.every);if(R.lastEvery==null)R.lastEvery=b;if(b!==R.lastEvery){R.lastEvery=b;beep(990,.15);setTimeout(()=>beep(990,.15),250);say(`${sayDur(b*k.every/1000)}, pense à boire`)}}
  secBeep(rem);remSay('l'+idx,rem,seg.t);run.style.setProperty('--p',Math.max(0,Math.min(1,rem/seg.t)));cl.textContent=fmtUp(rem);
  if(!R.paused)ph.textContent=seg.l;
- big.textContent=seg.sub||'';
- sub.textContent=`Total ${fmt(t)} · reste ${fmt(k.total-t)}${nx?` · ensuite ${R.w.alt&&nx.sub?nx.sub.toLowerCase():nx.l.toLowerCase()+' '+mmss(Math.round(nx.t/1000))}`:''}`;
+ if(seg.nm)setH(big,`${esc(seg.nm)}${seg.sub?`<small class="bsub">${esc(seg.sub)}</small>`:''}`);else big.textContent=seg.sub||'';
+ sub.textContent=`Total ${fmt(t)} · reste ${fmt(k.total-t)}${nx?` · ensuite ${R.w.alt&&nx.sub?nx.sub.toLowerCase():(nx.nm||nx.l).toLowerCase()+' '+mmss(Math.round(nx.t/1000))}`:''}`;
 }
 function nextSet(t){R.phase='work';if(R.k.kind==='sets')lg(R.step);R.step++;const lgEl=$('#rLog');if(lgEl)lgEl.innerHTML='';R.workStart=t;R.lastSec=null;run.className='on';goBeep();say(setSay(R.w,R.k.plan[R.step]));drawCtl();tick()}
 function finish(why){
@@ -5510,13 +5513,14 @@ const hms=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),mn=Math.floor(s
 function renderPace(){
  const v=S.vma;
  $('#tool-pace').innerHTML=`<div class="card"><h2>Ta VMA</h2><p class="small mute" style="margin:4px 0 8px">Vitesse maximale aérobie, en km/h. Elle sert à calculer tes allures dans les séances de course.</p>
-  <div class="kg" style="max-width:180px"><input id="vmaIn" type="number" inputmode="decimal" step="0.1" value="${v??''}" placeholder="ex : 16" aria-label="VMA en km/h"><span>km/h</span></div>
+  <div class="kg" style="max-width:180px"><input id="vmaIn" style="padding-right:58px" type="number" inputmode="decimal" step="0.1" value="${v??''}" placeholder="ex : 16" aria-label="VMA en km/h"><span>km/h</span></div>
   <h3 style="margin-top:14px">Ou estime-la avec une course récente</h3>
   <div class="grid2"><div><label for="raceD">Distance</label><select id="raceD">${RACES.map((r,i)=>`<option value="${i}">${r[0]}</option>`).join('')}</select></div>
-  <div><label for="raceT">Ton temps</label><input id="raceT" placeholder="ex : 48:30 ou 1:45:00"></div></div>
+  <div><label for="raceT">Ton temps</label><input id="raceT" placeholder="ex : 48:30"></div></div>
+  <p class="small mute" style="margin:6px 0 0">Temps en min:s (48:30), ou en h:min:s au-delà d’une heure (1:45:00).</p>
   <p class="note" id="raceOut" hidden></p></div>
-  ${v?`<div class="card"><h2>Tes allures</h2><table class="t"><thead><tr><th>Zone</th><th class="n">% VMA</th><th class="n">Allure</th></tr></thead><tbody>
-   ${ZONES.map(([n,a,b])=>{const fa=paceTxt(paceS(b)),sl=paceTxt(paceS(a));return `<tr><td>${esc(n)}</td><td class="n">${a===b?a:a+'–'+b} %</td><td class="n"><b>${a===b?fa:fa+' – '+sl.replace('/km','')}</b></td></tr>`}).join('')}</tbody></table>
+  ${v?`<div class="card"><h2>Tes allures</h2><table class="t"><thead><tr><th>Zone</th><th class="n">% VMA</th><th class="n">Allure<br><small>min/km</small></th></tr></thead><tbody>
+   ${ZONES.map(([n,a,b])=>{const fa=paceTxt(paceS(b)),sl=paceTxt(paceS(a));return `<tr><td>${esc(n)}</td><td class="n">${a===b?a:a+'–'+b} %</td><td class="n" style="white-space:normal"><b>${a===b?fa.replace('/km',''):'<span style="white-space:nowrap">'+fa.replace('/km','')+' –</span> <span style="white-space:nowrap">'+sl.replace('/km','')+'</span>'}</b></td></tr>`}).join('')}</tbody></table>
    <h3 style="margin-top:14px">Temps possibles</h3><table class="t"><tbody>${RACES.map(([n,dist,pc])=>`<tr><td>${esc(n)}</td><td class="n"><b>${esc(hms(dist/(v*pc/100)*3600))}</b></td></tr>`).join('')}</tbody></table>
    <p class="small mute">Repères d’entraînement courants, à ajuster selon tes sensations, le terrain et la chaleur.</p></div>`:''}`;
 }
@@ -5632,6 +5636,29 @@ function rrMapSvg(r,trk,pos){const R0=r&&r.pts&&r.pts.length>1?r.pts:[],all=[...
  const W=320,H=240,la=all.map(p=>p[0]),lo=all.map(p=>p[1]),c=Math.cos((Math.min(...la)+Math.max(...la))/2*Math.PI/180),x0=Math.min(...lo),y1=Math.max(...la),w=(Math.max(...lo)-x0)*c||1e-4,h=(y1-Math.min(...la))||1e-4,k=Math.min((W-32)/w,(H-32)/h),ox=(W-w*k)/2,oy=(H-h*k)/2,X=p=>(ox+(p[1]-x0)*c*k).toFixed(1),Y=p=>(oy+(y1-p[0])*k).toFixed(1),pl=P=>P.map(p=>X(p)+','+Y(p)).join(' ');
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte : tracé prévu, chemin parcouru et position actuelle"><rect width="${W}" height="${H}" rx="16" fill="#121212"/>${R0.length?`<polyline points="${pl(R0)}" fill="none" stroke="#5f5f5f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(R0[0])}" cy="${Y(R0[0])}" r="6" fill="#3fb950" stroke="#fff" stroke-width="2"/>`:''}${trk.length>1?`<polyline points="${pl(trk)}" fill="none" stroke="var(--red)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:''}${pos?`<circle cx="${X(pos.pt)}" cy="${Y(pos.pt)}" r="15" fill="#3fa9ff" opacity=".25"/><circle cx="${X(pos.pt)}" cy="${Y(pos.pt)}" r="7" fill="#3fa9ff" stroke="#fff" stroke-width="2.5"/>`:''}</svg>
  <div class="rrleg">${R0.length?'<span><i style="background:#5f5f5f"></i>prévu</span>':''}<span><i style="background:var(--red)"></i>parcouru</span><span><i style="background:#3fa9ff;width:8px;height:8px;border-radius:50%"></i>toi</span></div>`}
+/* Suis-moi et rando en cours : vraie carte (même fond que la fiche rando), centrée sur ta position. Dessin simple si la carte ne peut pas se charger. */
+let rrLM=null,rrLfKo=false,rrLfW=false;
+function rrLfStop(){if(rrLM){try{rrLM.map.remove()}catch(e){}rrLM=null}}
+function rrLfK(r){let bl=false;try{bl=rzBlocked}catch(e){}if(bl)return 'none';let k=null;try{k=RZU.lay}catch(e){}return k&&RZT[k]?k:(r&&rRegOf(r)==='Suisse'?'swiss':'topo')}
+function rrMapLf(r,x,pos){const el=document.getElementById('rrM');if(!el)return false;if(rrLfKo)return false;
+ const Lf=window.L;if(!Lf||!Lf.map){if(!rrLfW){rrLfW=true;rzLoadLeaflet().then(()=>{rrLfW=false;if(S.rrun)rrUpd(true)}).catch(()=>{rrLfW=false;rrLfKo=true;if(S.rrun)rrUpd(true)})}return false}
+ const R0=r&&r.pts&&r.pts.length>1?r.pts.map(p=>[p[0],p[1]]):[],T=x.trk.map(p=>[p[0],p[1]]);
+ if(!rrLM||!rrLM.el.isConnected){rrLfStop();if(!pos&&!R0.length&&T.length<1)return false;
+  el.innerHTML=`<div class="rrlf"></div><button type="button" class="rrctr" data-rrctr hidden>◎ Me recentrer</button><div class="rrleg">${R0.length?'<span><i style="background:#9a9a9a"></i>prévu</span>':''}<span><i style="background:var(--red)"></i>parcouru</span><span><i style="background:#3fa9ff;width:8px;height:8px;border-radius:50%"></i>toi</span></div>`;
+  const box=el.querySelector('.rrlf'),map=Lf.map(box,{zoomSnap:.5,attributionControl:true});
+  const T0=RZT[rrLfK(r)];if(T0&&T0.u)Lf.tileLayer(T0.u,T0.o).addTo(map);
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--red').trim()||'#e5392a';
+  if(R0.length){Lf.polyline(R0,{color:'#000',weight:8,opacity:.3,interactive:false}).addTo(map);Lf.polyline(R0,{color:'#9a9a9a',weight:4.5,opacity:.95,interactive:false}).addTo(map)}
+  const trk=Lf.polyline(T,{color:col,weight:5,opacity:.95,interactive:false}).addTo(map);
+  rrLM={el:box,map,trk,me:null,acc:null,drag:0};
+  map.on('dragstart',()=>{if(rrLM){rrLM.drag=Date.now();const b=el.querySelector('[data-rrctr]');if(b)b.hidden=false}});
+  if(pos)map.setView(pos.pt,16,{animate:false});else if(R0.length)map.fitBounds(Lf.latLngBounds(R0),{padding:[24,24],animate:false});else map.setView(T[T.length-1],16,{animate:false});
+  setTimeout(()=>{try{if(rrLM&&rrLM.map===map)map.invalidateSize({animate:false})}catch(e){}},300)}
+ const M=rrLM;M.trk.setLatLngs(T);
+ if(pos){if(!M.me){M.acc=Lf.circle(pos.pt,{radius:pos.acc,color:'#3fa9ff',weight:1,opacity:.5,fillOpacity:.12,interactive:false}).addTo(M.map);M.me=Lf.circleMarker(pos.pt,{radius:8,color:'#fff',weight:2.5,fillColor:'#3fa9ff',fillOpacity:1,interactive:false}).addTo(M.map);M.map.setView(pos.pt,Math.max(M.map.getZoom()||0,15),{animate:false})}
+  else{M.me.setLatLng(pos.pt);M.acc.setLatLng(pos.pt);M.acc.setRadius(pos.acc);if(Date.now()-M.drag>20000)M.map.panTo(pos.pt,{animate:false})}}
+ return true}
+rrEl.addEventListener('click',e=>{const b=e.target.closest('[data-rrctr]');if(!b||!rrLM)return;rrLM.drag=0;b.hidden=true;if(rrPos)rrLM.map.setView(rrPos.pt,Math.max(rrLM.map.getZoom()||0,15),{animate:false})});
 function rrBanner(){const x=S.rrun;if(!x)return '';return `<button class="card rrban" data-rrback><span class="rrdot on" aria-hidden="true"></span><span class="grow" style="flex:1;min-width:0"><b>Rando en cours${x.pause?' · en pause':''}</b><span class="small mute" style="display:block">${esc(x.name||'')}</span></span><span id="rrBan">${rrClock(rrMs())}</span></button>`}
 function rrGps(on){if(on){if(rrWatch!=null)return;if(!navigator.geolocation){rrMsg='GPS indisponible sur cet appareil : seul le chrono tourne.';return}
   try{rrWatch=navigator.geolocation.watchPosition(rrFix,rrErr,{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}catch(e){rrMsg='GPS indisponible ici : seul le chrono tourne.'}}
@@ -5655,7 +5682,7 @@ function rrGo(id){const r=rGet(id);if(!r)return;
 function rrFree(){if(S.rrun){rrOpen();return}const t=Date.now();S.rrun={rid:null,free:true,name:'Ma rando du '+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),start:t,t0:t,acc:0,pause:false,trk:[],dist:0,up:0,ref:null,ix:0};rrPos=null;rrWasOff=false;save();renderWods();rrOpen()}
 function rrFreeSave(x,nm){const pts=x.trk.map(p=>[p[0],p[1],p[2]!=null?p[2]:null]);if(pts.length<2)return null;const st=rStats(pts);
  const r={id:uid(),src:'trace',name:(nm||x.name).slice(0,80),url:'',dist:Math.round(st.dist*100)/100,up:st.up,down:st.down,max:st.max,min:st.min,reg:rGuess(pts),pts:thin(pts,400),addedAt:Date.now()};rArr().unshift(r);return r}
-function rrOpen(){const x=S.rrun;if(!x)return;rrAsk=false;
+function rrOpen(){const x=S.rrun;if(!x)return;rrAsk=false;rrLfStop();
  rrEl.innerHTML=`<div class="rrtop"><button data-rr="min" aria-label="Réduire (la rando continue)">⌄</button><div class="rrn">${esc(x.name||'Rando')}</div><span class="rrdot" id="rrG" aria-hidden="true"></span></div>
  <div class="rrph" id="rrPh"></div><div class="rrclk" id="rrC" aria-live="off"></div>
  <div class="rrst"><div><span>Parcouru</span><b id="rrD">–</b></div><div><span>D+</span><b id="rrU">–</b></div><div><span>Reste</span><b id="rrR">–</b></div><div><span>Arrivée vers</span><b id="rrE">–</b></div></div>
@@ -5681,8 +5708,8 @@ function rrUpd(map){const x=S.rrun;if(!x)return;const r=rGet(x.rid),rc=rrRoute(r
  const b=document.getElementById('rrB');if(b){b.hidden=frac==null;b.firstChild.style.width=Math.round((frac||0)*100)+'%'}
  const s=document.getElementById('rrS');if(s){const off=rrPos&&rrPos.off!=null&&rrPos.off>=.2;s.className='rrgps'+(rrMsg||off?' warn':'');
   s.textContent=rrMsg||(rrPos?`📍 GPS actif · précision ${Math.round(rrPos.acc)} m${off?` · ⚠️ hors du tracé (~${rrPos.off<1?Math.round(rrPos.off*1000)+' m':km1(rrPos.off)+' km'})`:''}`:'Recherche du signal GPS…')}
- if(map){const m=document.getElementById('rrM');if(m)m.innerHTML=rrMapSvg(r,x.trk,rrPos)}}
-function rrEnd(keep){const x=S.rrun;if(!x)return;const ms=rrMs();rrGps(false);clearInterval(rrIv);rrIv=null;delete S.rrun;rrPos=null;rrAsk=false;save();
+ if(map&&!rrMapLf(r,x,rrPos)){const m=document.getElementById('rrM');if(m){rrLfStop();m.innerHTML=rrMapSvg(r,x.trk,rrPos)}}}
+function rrEnd(keep){const x=S.rrun;if(!x)return;rrLfStop();const ms=rrMs();rrGps(false);clearInterval(rrIv);rrIv=null;delete S.rrun;rrPos=null;rrAsk=false;save();
  rrEl.classList.remove('on');rrEl.innerHTML='';if(!R||R.phase==='done')wake(false);renderWods();
  if(keep&&rGet(x.rid))rDoneSheet(x.rid,null,{dur:Math.max(1,Math.round(ms/6e4)),dist:x.dist,up:Math.round(x.up)})}
 rrEl.addEventListener('click',e=>{const b=e.target.closest('[data-rr]');if(!b)return;const k=b.dataset.rr,x=S.rrun;if(!x)return;
