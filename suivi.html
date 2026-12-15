@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>PRIMAL · Suivi en direct</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root { --red: #e5322d; --ok: #3fb950; --warn: #e3b341; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0e0e0e; color: #f2f2f2; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; }
+  h1 { margin: 0; font-size: 20px; }
+  #etat { margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: #1c1c1c; font-weight: 600; }
+  #etat.sos { background: #b3261e; color: #fff; }
+  #etat.fin { background: #1f2a1f; }
+  #etat.vieux { background: #4a3a10; }
+  #infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  #infos div { background: #1c1c1c; border-radius: 10px; padding: 8px; text-align: center; }
+  #infos b { display: block; font-size: 18px; }
+  #infos span { font-size: 12px; color: #aaa; }
+  #carte { flex: 1; min-height: 300px; background: #161616; }
+  footer { padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px); font-size: 13px; color: #aaa; }
+  footer a, #etat a { color: inherit; }
+  .btn { display: inline-block; margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: #f2f2f2; color: #111; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titre">Suivi en direct</h1>
+  <div id="etat" role="status" aria-live="polite">Chargement…</div>
+  <div id="infos" hidden>
+    <div><b id="iH">–</b><span>dernière position</span></div>
+    <div><b id="iB">–</b><span>batterie</span></div>
+    <div><b id="iD">–</b><span>parcouru (km)</span></div>
+  </div>
+</header>
+<div id="carte" aria-label="Carte de la position"></div>
+<footer>
+  <a id="gmaps" class="btn" href="#" target="_blank" rel="noopener" hidden>Ouvrir dans Google Maps</a>
+  <p>La page se met à jour toute seule. Les positions sont gardées 12 h par le service ntfy.sh, puis effacées. Carte © contributeurs OpenStreetMap.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(function () {
+  // Le canal secret est après le # : il n'est jamais envoyé au site GitHub.
+  var topic = decodeURIComponent(location.hash.slice(1)).replace(/[^a-z0-9_-]/gi, '');
+  var $ = function (id) { return document.getElementById(id); };
+  var etat = $('etat');
+  if (!topic) { etat.textContent = 'Lien incomplet : demande-le à nouveau.'; return; }
+  var VIEUX = 20 * 60 * 1000; // « pas de nouvelles » au-delà de 20 min
+  var map = null, trace = null, point = null, suivreAuto = true;
+  try {
+    map = L.map('carte', { zoomControl: true }).setView([46.5, 6.6], 7);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    trace = L.polyline([], { color: '#e5322d', weight: 4 }).addTo(map);
+    map.on('dragstart', function () { suivreAuto = false; });
+  } catch (e) { $('carte').textContent = 'Carte indisponible.'; }
+
+  function heure(t) { return new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); }
+  function depuis(ms) { var m = Math.round(ms / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
+  function dist(a, b) { var R = 6371, t = Math.PI / 180, dl = (b[0] - a[0]) * t, dn = (b[1] - a[1]) * t, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+
+  var msgs = [];
+  function dessiner() {
+    var debut = null, fin = null, pts = [], dernier = null, sos = false, nom = '';
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      if (m.k === 'start') { debut = m; fin = null; if (m.kind === 'sos') sos = true; if (m.n) nom = m.n; }
+      if (m.k === 'fin') fin = m;
+      if (m.sos) sos = true;
+      if (typeof m.lat === 'number' && typeof m.lon === 'number') { pts.push([m.lat, m.lon]); dernier = m; }
+    }
+    if (nom) $('titre').textContent = (sos ? '🆘 ' : '📍 ') + nom;
+    var d = 0; for (var j = 1; j < pts.length; j++) d += dist(pts[j - 1], pts[j]);
+    if (!msgs.length) { etat.className = ''; etat.textContent = 'Pas encore de position. La page se met à jour toute seule.'; return; }
+    var age = dernier ? Date.now() - dernier.t : null;
+    if (fin) {
+      etat.className = 'fin';
+      etat.textContent = fin.fin === 'auto' ? '⏹ Partage arrêté automatiquement (durée prévue terminée).' : sos ? '✅ Fin de l’alerte : ' + (nom || 'ton proche') + ' va bien (' + heure(fin.t) + ').' : '⏹ Partage terminé à ' + heure(fin.t) + '.';
+    } else if (age != null && age > VIEUX) {
+      etat.className = 'vieux';
+      etat.textContent = '⚠ Pas de nouvelles depuis ' + depuis(age) + ' (téléphone éteint ou sans réseau ?). Dernière position · ' + heure(dernier.t);
+    } else if (sos) {
+      etat.className = 'sos';
+      etat.textContent = '🆘 SOS en cours : ' + (nom || 'ton proche') + ' a demandé de l’aide. En danger grave : appelle le 112.';
+    } else {
+      etat.className = '';
+      etat.textContent = 'En route' + (debut && debut.a ? ' · ' + debut.a : '') + (dernier ? ' · dernière position · ' + heure(dernier.t) : '');
+    }
+    if (dernier) {
+      $('infos').hidden = false;
+      $('iH').textContent = heure(dernier.t);
+      $('iB').textContent = dernier.b != null ? dernier.b + ' %' : '–';
+      $('iD').textContent = (Math.round(d * 10) / 10).toString().replace('.', ',');
+      var g = $('gmaps'); g.hidden = false; g.href = 'https://maps.google.com/?q=' + dernier.lat + ',' + dernier.lon;
+      if (map) {
+        trace.setLatLngs(pts);
+        if (!point) point = L.circleMarker([dernier.lat, dernier.lon], { radius: 9, color: '#fff', weight: 3, fillColor: sos ? '#e5322d' : '#2f81f7', fillOpacity: 1 }).addTo(map);
+        else point.setLatLng([dernier.lat, dernier.lon]);
+        if (suivreAuto) map.setView([dernier.lat, dernier.lon], Math.max(map.getZoom(), 15));
+      }
+    }
+  }
+
+  var vu = {};
+  function charger() {
+    fetch('https://ntfy.sh/' + encodeURIComponent(topic) + '/json?poll=1&since=12h', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (txt) {
+        txt.split('\n').forEach(function (l) {
+          if (!l.trim()) return;
+          try {
+            var e = JSON.parse(l);
+            if (e.event !== 'message' || vu[e.id]) return;
+            vu[e.id] = 1;
+            var m = JSON.parse(e.message);
+            if (!m || m.v !== 1) return;
+            if (!m.t) m.t = e.time * 1000;
+            msgs.push(m);
+          } catch (x) { }
+        });
+        msgs.sort(function (a, b) { return a.t - b.t; });
+        dessiner();
+      })
+      .catch(function () { etat.className = 'vieux'; etat.textContent = 'Connexion impossible pour l’instant. Nouvel essai dans 30 s.'; });
+  }
+  charger();
+  setInterval(charger, 30000);
+  setInterval(dessiner, 60000);
+})();
+</script>
+</body>
+</html>

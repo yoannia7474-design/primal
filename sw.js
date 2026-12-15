@@ -28,7 +28,8 @@ self.addEventListener('fetch', e => {
       try {
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
         const r = await fetch(req, { signal: ctl.signal }); clearTimeout(tm);
-        if (r.ok) c.put('./', r.clone());
+        // seule la page de l'appli est gardée (pas suivi.html, la page de suivi des proches)
+        if (r.ok && /\/(index\.html)?$/.test(url.pathname)) c.put('./', r.clone());
         return r;
       } catch (x) { return (await c.match('./')) || (await c.match(req)) || Response.error(); }
     })());
