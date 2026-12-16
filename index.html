@@ -1622,6 +1622,159 @@ for(let t=0;t<tl.T;t+=tl.T/40){const o=place(fk(poseAt(M,tl,t).p,F),M,poseAt(M,t
 for(const R of [].concat(M.prop||[])){if(R.at){x0=Math.min(x0,R.at[0]-(R.w||20));x1=Math.max(x1,R.at[0]+(R.w||30));y0=Math.min(y0,R.at[1]-20)}if(R.type==='wall'||R.type==='box'||R.type==='post'){x0=Math.min(x0,R.x-6);x1=Math.max(x1,R.x+(R.w||10)+6);if(R.type==='box')y0=Math.min(y0,PA.GROUND-R.h-6)}}
 if(M.anchor==='floor'||M.anchor.floor||[].concat(M.prop||[]).some(R=>/wall|box|post|pbars/.test(R.type)))y1=Math.max(y1,PA.GROUND+10);let w=Math.max(250,x1-x0),h=Math.max(150,y1-y0);const AR=h>w*1.1?1:4/3;if(w/h<AR)w=h*AR;else h=w/AR;
 const cx=(x0+x1)/2,cy=(y0+y1)/2;return [cx-w/2,cy-h/2,w,h].map(f1)}
+/* PRIMAL · silhouettes animées : nouveau dessin du corps (ESSAI, modif 9 étape 1)
+S'utilise après engine.js (mêmes poses, mêmes angles, mêmes fk / place / timeline).
+draw2(M,p) remplace draw(M,p) ; poseAt2 remplace poseAt (départs et arrêts plus doux, respiration pendant les maintiens). */
+const V2={a:(p,q)=>[p[0]+q[0],p[1]+q[1]],s:(p,q)=>[p[0]-q[0],p[1]-q[1]],m:(p,k)=>[p[0]*k,p[1]*k],
+u:p=>{const l=Math.hypot(p[0],p[1])||1;return [p[0]/l,p[1]/l]},n:p=>[-p[1],p[0]],l:(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]};
+const g1=n=>Math.round(n*10)/10,P2=p=>g1(p[0])+' '+g1(p[1]);
+/* couleurs : peau, haut (rouge PRIMAL), legging, chaussures ; « far » = côté du fond, plus sombre */
+const CL={near:{sk:'#e2a982',skd:'#b97c58',top:'#e4e0d8',topd:'#b9b4ab',leg:'#4b5568',legd:'#353c4b',band:'#ff4d2e',sh:'#ece8e1',sole:'#8f8a83'},
+far:{sk:'#a8775a',skd:'#7f5640',top:'#99948c',topd:'#77736c',leg:'#323947',legd:'#262b36',band:'#b9341d',sh:'#a9a59e',sole:'#6c6862'},
+hair:'#5b3a26',hairL:'#7a5136',ln:'rgba(0,0,0,.38)',mus:'#ff6a3d'};
+const LIGHT=V2.u([-.5,-.86]);
+/* membre effilé : rayon ra à l'attache, rb au bout, ventre du muscle pn (côté n) et pm (côté opposé) */
+function limbD(A,B,ra,rb,pn,pm){const u=V2.u(V2.s(B,A)),n=V2.n(u),M=V2.l(A,B,.5),av=(ra+rb)/2;
+const c1=V2.a(M,V2.m(n,2*pn-av)),c2=V2.a(M,V2.m(n,-(2*pm-av)));
+return `M${P2(V2.a(A,V2.m(n,ra)))} Q${P2(c1)} ${P2(V2.a(B,V2.m(n,rb)))} A${g1(rb)} ${g1(rb)} 0 0 0 ${P2(V2.a(B,V2.m(n,-rb)))} Q${P2(c2)} ${P2(V2.a(A,V2.m(n,-ra)))} A${g1(ra)} ${g1(ra)} 0 0 0 ${P2(V2.a(A,V2.m(n,ra)))}Z`}
+/* reflet (côté lumière) et ombre (côté opposé) le long d'un membre */
+function limbShade(A,B,ra,rb){const u=V2.u(V2.s(B,A)),n=V2.n(u),sd=(n[0]*LIGHT[0]+n[1]*LIGHT[1])>=0?1:-1,a=V2.l(A,B,.12),b=V2.l(A,B,.85);
+const hi=`<path d="M${P2(V2.a(a,V2.m(n,sd*ra*.5)))} L${P2(V2.a(b,V2.m(n,sd*rb*.5)))}" stroke="rgba(255,255,255,.13)" stroke-width="${g1(Math.max(1.4,rb*.75))}" stroke-linecap="round" fill="none"/>`;
+const lo=`<path d="M${P2(V2.a(a,V2.m(n,-sd*ra*.62)))} L${P2(V2.a(b,V2.m(n,-sd*rb*.62)))}" stroke="rgba(0,0,0,.16)" stroke-width="${g1(Math.max(1.4,rb*.8))}" stroke-linecap="round" fill="none"/>`;
+return hi+lo}
+/* muscle qui travaille : fuseau rouge sur la partie du membre, qui pulse doucement */
+function musD(A,B,w,off){const u=V2.u(V2.s(B,A)),n=V2.n(u),a=V2.a(V2.l(A,B,.18),V2.m(n,off||0)),b=V2.a(V2.l(A,B,.8),V2.m(n,off||0)),M=V2.l(a,b,.5);
+return `M${P2(a)} Q${P2(V2.a(M,V2.m(n,w*2)))} ${P2(b)} Q${P2(V2.a(M,V2.m(n,-w*2)))} ${P2(a)}Z`}
+/* courbe lisse passant par des points (Catmull-Rom) */
+function crD(pts,closed){const N=pts.length,g=i=>closed?pts[(i+N)%N]:pts[Math.max(0,Math.min(N-1,i))];let d=`M${P2(pts[0])}`;
+for(let i=0;i<(closed?N:N-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+d+=` C${P2(V2.a(p1,V2.m(V2.s(p2,p0),1/6)))} ${P2(V2.s(p2,V2.m(V2.s(p3,p1),1/6)))} ${P2(p2)}`}return d+(closed?'Z':'')}
+const ellD=(c,rx,ry,ang,fill,extra)=>`<ellipse cx="${g1(c[0])}" cy="${g1(c[1])}" rx="${g1(rx)}" ry="${g1(ry)}" transform="rotate(${g1(ang)} ${g1(c[0])} ${g1(c[1])})" fill="${fill}"${extra||''}/>`;
+const seam=(ds,col)=>ds.map(d=>pathD(d,col,` stroke="${CL.ln}" stroke-width="1.7" stroke-linejoin="round"`)).join('')+ds.map(d=>pathD(d,col)).join('');
+const pathD=(d,fill,extra)=>`<path d="${d}" fill="${fill}"${extra||''}/>`;
+const OL=` stroke="${CL.ln}" stroke-width=".8" stroke-linejoin="round"`;
+/* tailles (rayons) : attache, bout, ventre côté n, ventre côté opposé. Jambe vers le bas : n = arrière. */
+const LW={th:[8.2,5.1,7.6,8.7],sh:[5.1,3.1,6.1,4.5],ua:[5.2,3.5,5.5,5.1],fa:[3.7,2.5,4.1,3.7]};
+const place2=(o,M,p)=>place(o,p&&p.anc?{...M,anchor:p.anc}:M,p);
+function draw2(M,p){const F=M.v==='f',o=place2(fk2(p,F),M,p),MS=p._m,H=new Set(MS?[]:(M.hl||[])),br=p._br||0,pul=p._t==null?0:Math.sin(p._t*Math.PI*2/1.6);let s='';
+const RG=[].concat(M.prop||[]).find(R=>R.type==='rig'),grip=q=>{for(const R of [].concat(M.prop||[]))if((R.type==='bar'||R.type==='rig'||R.type==='pbars')&&Math.hypot(q[0]-R.at[0],q[1]-R.at[1])<9)return R.at;return null};
+const mv=k=>MS?(MS[k]||0):0;
+if(!F){const DZ=[5,-3];for(const k of ['e2','w2','hd2','k2','an2','to2','sh2','hp2'])if(o[k])o[k]=[o[k][0]+DZ[0],o[k][1]+DZ[1]]}
+const mus=(A,B,w,off,v=1)=>{if(v<.06)return '';const d=musD(A,B,w,off),c=Math.min(.95,(.16+.66*v)*(1+.16*pul*v));return pathD(d,'none',` stroke="${CL.mus}" stroke-width="3.2" stroke-linejoin="round" opacity="${g1(v*38)/100}"`)+pathD(d,CL.mus,` opacity="${g1(c*100)/100}"`)};
+const floor=M.anchor==='floor'||M.anchor.floor||[].concat(M.prop||[]).some(R=>R.type==='ground');
+/* tapis : taille fixe pour tout le mouvement */
+if(floor&&!M.prop){if(!M._mat){const b=bbox2(M);M._mat=[b[0]+b[2]*.08,b[0]+b[2]*.92]}const [x0,x1]=M._mat;
+s+=`<rect x="${g1(x0)}" y="${PA.GROUND-1}" width="${g1(x1-x0)}" height="5" rx="2.5" fill="#1f5d59"/><rect x="${g1(x0)}" y="${PA.GROUND-1}" width="${g1(x1-x0)}" height="1.6" rx=".8" fill="#2ec4b6" opacity=".55"/>`}
+if(floor){const xs=Object.values(o).map(q=>q[0]),a=Math.min(...xs),b=Math.max(...xs),up=p.up||0;s+=`<ellipse cx="${g1((a+b)/2)}" cy="${PA.GROUND+1}" rx="${g1(Math.max(8,(b-a)/2+8-up/2))}" ry="3.5" fill="rgba(0,0,0,${g1(Math.max(.15,.5-up/150))})"/>`}
+s+=props2(M,o,F);
+if(RG){const h=Math.max(0,RG.fy-o.hip[1]);s+=`<ellipse cx="${g1(o.hip[0])}" cy="${RG.fy+1.5}" rx="${g1(16+h*.07)}" ry="${g1(3+h*.006)}" fill="rgba(0,0,0,${g1(Math.max(.14,.5-h/500)*100)/100})"/>`}
+const leg=(i,side)=>{const c=CL[side],hp=o['hp'+i],k=o['k'+i],an=o['an'+i],to=o['to'+i];let t='';
+t+=seam([limbD(hp,k,...LW.th),limbD(k,an,...LW.sh)],c.leg)+limbShade(hp,k,LW.th[0],LW.th[1])+limbShade(k,an,LW.sh[0],LW.sh[1]);
+/* chaussure : talon, bout, semelle */
+const d=V2.u(V2.s(to,an)),n=V2.n(d),he=V2.s(an,V2.m(d,3.2)),tip=V2.a(to,V2.m(d,1.2));
+t+=pathD(limbD(he,tip,3.9,2.7,3.9,3.4),c.sh,OL)+`<path d="M${P2(V2.a(he,V2.m(n,3.2)))} L${P2(V2.a(tip,V2.m(n,2.2)))}" stroke="${c.sole}" stroke-width="1.8" stroke-linecap="round"/>`;
+if(!F){const nt=V2.n(V2.u(V2.s(k,hp)));t+=ellD(V2.a(k,V2.m(nt,-3.3)),2.2,2.9,Math.atan2(nt[1],nt[0])*180/Math.PI,'rgba(255,255,255,.1)')}
+if(side==='near'){if(H.has('l'+i))t+=mus(hp,k,2.6,0);if(H.has('s'+i))t+=mus(k,an,1.9,F?0:1.4);
+if(MS&&F){t+=mus(hp,k,2.6,0,Math.max(mv('quad'),mv('add')))+mus(k,an,1.8,0,mv('calf'))}
+else if(MS){t+=mus(hp,V2.l(hp,k,.55),1.8,-2.6,mv('hip'))+mus(hp,k,2.3,-2.2,mv('quad'))+mus(hp,k,1.9,0,mv('add'))+mus(hp,k,2,2.4,mv('ham'))+mus(k,an,1.6,1.8,mv('calf'))}}return t};
+const arm=(i,side)=>{const c=CL[side],sp=o['sh'+i],e=o['e'+i],w=o['w'+i],h=o['hd'+i];let t='';
+const G=grip(w),flat=!h&&!G&&!F&&floor&&Math.abs(w[1]-(PA.GROUND-3))<6,end=h||(flat?V2.a(w,[9,0]):V2.a(w,V2.m(V2.u(V2.s(w,e)),4))),dd=V2.u(V2.s(end,w)),hc=G?V2.l(w,V2.a(w,V2.m(V2.u(V2.s(w,e)),1.5)),1):V2.a(w,V2.m(dd,3.4)),ha=g1(Math.atan2(dd[1],dd[0])*180/Math.PI),hand=G?`M${P2(V2.a(G,[5.4,0]))} A5.4 5.4 0 1 0 ${P2(V2.a(G,[-5.4,0]))} A5.4 5.4 0 1 0 ${P2(V2.a(G,[5.4,0]))}Z`:`M${P2(V2.a(hc,V2.m(dd,-4.4)))} A4.4 2.9 ${ha} 1 1 ${P2(V2.a(hc,V2.m(dd,4.4)))} A4.4 2.9 ${ha} 1 1 ${P2(V2.a(hc,V2.m(dd,-4.4)))}Z`;
+t+=seam([`M${P2(V2.a(sp,[6.3,0]))} A6.3 6.3 0 1 0 ${P2(V2.a(sp,[-6.3,0]))} A6.3 6.3 0 1 0 ${P2(V2.a(sp,[6.3,0]))}Z`,limbD(sp,e,...LW.ua),limbD(e,w,...LW.fa),hand],c.sk)+limbShade(sp,e,LW.ua[0],LW.ua[1])+limbShade(e,w,LW.fa[0],LW.fa[1]);
+/* épaule : haut du débardeur sur le deltoïde */
+if(!F)t+=`<path d="${crD([V2.a(sp,V2.m(V2.n(V2.u(V2.s(e,sp))),5.9)),V2.a(sp,V2.m(V2.u(V2.s(sp,e)),5.6)),V2.a(sp,V2.m(V2.n(V2.u(V2.s(e,sp))),-5.9))])}" stroke="${c.band}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+const nu=V2.n(V2.u(V2.s(e,sp)));t+=`<circle cx="${g1(e[0]+nu[0]*2.4)}" cy="${g1(e[1]+nu[1]*2.4)}" r="1.1" fill="${c.skd}" opacity=".7"/>`;
+if(G){const df=V2.u(V2.s(G,e)),a0=Math.atan2(df[1],df[0]),P=(a,r)=>[G[0]+Math.cos(a)*r,G[1]+Math.sin(a)*r];
+t+=`<path d="M${P2(P(a0-1.2,3.3))} A3.3 3.3 0 0 1 ${P2(P(a0+1.2,3.3))}" stroke="${c.skd}" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M${P2(P(a0-.5,5.4))} L${P2(P(a0-.5,3.6))} M${P2(P(a0+.15,5.4))} L${P2(P(a0+.15,3.6))} M${P2(P(a0+.8,5.4))} L${P2(P(a0+.8,3.6))}" stroke="${c.skd}" stroke-width=".8" stroke-linecap="round"/>`}
+if(side==='near'){if(H.has('a'+i))t+=mus(sp,e,1.9,0);if(H.has('f'+i))t+=mus(e,w,1.4,0);
+if(MS&&F){t+=mus(sp,V2.l(sp,e,.5),2.4,0,mv('del'))+mus(sp,e,1.8,0,Math.max(mv('bi'),mv('tri')))+mus(e,w,1.4,0,mv('fore'))}
+else if(MS){t+=mus(sp,V2.l(sp,e,.5),2.4,0,mv('del'))+mus(sp,e,1.7,-1.9,mv('bi'))+mus(sp,e,1.7,1.9,mv('tri'))+mus(e,w,1.4,0,mv('fore'))}}return t};
+/* tronc */
+const torso=()=>{let t='';const Hp=o.hip,Nk=o.neck,C=V2.s(V2.m(o.mid,2),V2.m(V2.a(Hp,Nk),.5));
+const bz=q=>q<0?V2.a(Hp,V2.m(V2.u(V2.s(Hp,C)),-q*54)):V2.a(V2.a(V2.m(Hp,(1-q)*(1-q)),V2.m(C,2*q*(1-q))),V2.m(Nk,q*q));
+const tg=q=>{const a=bz(Math.max(0,q-.03)),b=bz(Math.min(1,q+.03));return V2.u(V2.s(b,a))};
+const pt=(q,off)=>{const u=tg(q),f=[-u[1],u[0]];return V2.a(bz(q),V2.m(f,off))};
+if(!F){const ch=1+.08*br,rel=Math.abs((((p.a1??0)-(p.t??0))%360+540)%360-180),ov=Math.max(0,1-rel/150),lf=1+.16*ov;
+const front=[[1,4.4],[.9,7.6*ch],[.72,9.6*ch],[.5,8.2],[.27,6.9],[.05,7.2],[-.08,6.2]],back=[[-.15,-1],[-.1,-7.6],[.04,-9.7],[.25,-7.6],[.45,-7.2*(1+.06*ov)],[.7,-8.8*lf],[.9,-7.4*lf],[1,-3.8]];
+const all=[...front,...back].map(([q,f])=>pt(q,f));
+t+=pathD(crD(all,true),CL.near.top,OL);
+/* legging du bassin, avec ceinture */
+const low=[[.32,6.8],[.27,6.9],[.05,7.2],[-.08,6.2],[-.15,-1],[-.1,-7.6],[.04,-9.7],[.25,-7.6],[.32,-7.3]].map(([q,f])=>pt(q,f));
+t+=pathD(crD(low,false)+'Z',CL.near.leg,OL)+`<path d="M${P2(pt(.32,6.6))} L${P2(pt(.32,-7.1))}" stroke="${CL.near.band}" stroke-width="1.6" stroke-linecap="round"/>`;
+t+=`<path d="M${P2(pt(.9,-5))} Q${P2(pt(.66,-8.6*lf))} ${P2(pt(.42,-6.2))}" stroke="rgba(0,0,0,.2)" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M${P2(pt(.63,6.4))} Q${P2(pt(.68,8.6))} ${P2(pt(.8,9))}" stroke="rgba(0,0,0,.17)" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+t+=pathD(crD(all,true),'url(#pa2g)');
+if(H.has('t'))t+=mus(pt(.08,4.4),pt(.66,5.2),2.1,0);
+if(MS)t+=mus(pt(.36,-5.6),pt(.9,-6.4*lf),2.5,0,mv('lat'))+mus(pt(.08,4.4),pt(.62,5.2),2.1,0,Math.max(mv('abs'),mv('obl')))+mus(pt(.66,6.4),pt(.94,5.6),2.1,0,mv('pec'))+mus(pt(-.12,-6.6),pt(.2,-7.2),2.4,0,mv('glu'))+mus(pt(.1,-5.4),pt(.48,-5.2),1.6,0,mv('back'));
+}else{const u=V2.u(V2.s(Nk,Hp)),r=V2.u(V2.s(o.sh1,o.sh2)),at=(q,x)=>V2.a(V2.l(Hp,Nk,q),V2.m(r,x)),ch=1+.03*br;
+const R=[V2.a(Nk,V2.m(r,4.2)),V2.a(V2.a(o.sh1,V2.m(u,1.5)),V2.m(r,2)),at(.74,11.5*ch),at(.42,9),V2.a(V2.a(o.hp1,V2.m(r,4.6)),V2.m(u,3)),V2.a(o.hp1,V2.m(u,-6))];
+const L=[V2.a(o.hp2,V2.m(u,-6)),V2.a(V2.a(o.hp2,V2.m(r,-4.6)),V2.m(u,3)),at(.42,-9),at(.74,-11.5*ch),V2.a(V2.a(o.sh2,V2.m(u,1.5)),V2.m(r,-2)),V2.a(Nk,V2.m(r,-4.2))];
+t+=pathD(crD([...R,...L],true),CL.near.top,OL);
+const low=[at(.36,9.2),R[4],R[5],L[0],L[1],at(.36,-9.2)];
+t+=pathD(crD(low,false)+'Z',CL.near.leg,OL)+`<path d="M${P2(at(.36,9))} L${P2(at(.36,-9))}" stroke="${CL.near.band}" stroke-width="1.6" stroke-linecap="round"/>`;
+t+=pathD(crD([...R,...L],true),'url(#pa2g)');
+if(H.has('t'))t+=mus(at(.12,0),at(.66,0),2.4,0);
+if(MS)t+=mus(at(.12,0),at(.62,0),2.3,0,mv('abs'))+mus(at(.76,-1.5),at(.76,-9.5),1.7,0,mv('pec'))+mus(at(.76,1.5),at(.76,9.5),1.7,0,mv('pec'))+mus(at(.42,9.5),at(.82,11.5),1.6,0,mv('lat'))+mus(at(.42,-9.5),at(.82,-11.5),1.6,0,mv('lat'))+mus(at(.3,-6),at(.3,6),1.4,0,mv('obl'))}
+return t};
+const head=()=>{let t='';const c=o.head,hd=V2.u(V2.s(c,o.neck)),fh=[-hd[1],hd[0]],ang=Math.atan2(fh[1],fh[0])*180/Math.PI;
+t+=pathD(limbD(o.neck,V2.a(o.neck,V2.m(hd,7)),3.9,3.6,3.9,3.9),CL.near.sk,OL);
+if(!F){const v=p._hv||[0,0],r0=V2.a(c,V2.a(V2.m(fh,-7.6),V2.m(hd,4.6))),m0=V2.a(r0,V2.m(V2.u(V2.a(V2.m(fh,-1),V2.m(hd,.25))),3.6)),dr=V2.u(V2.s(V2.a([0,1],V2.m(fh,-.9)),V2.m(v,.006))),tp=V2.a(m0,V2.m(dr,8.5));
+t+=pathD(limbD(r0,m0,3.2,2.8,3.2,3.2),CL.hair)+pathD(limbD(m0,tp,2.8,1.3,2.9,2.9),CL.hair);
+t+=ellD(V2.a(c,V2.a(V2.m(hd,1.2),V2.m(fh,-1.6))),9.6,9.8,ang,CL.hair,OL);
+t+=ellD(V2.a(c,V2.a(V2.m(hd,-.8),V2.m(fh,1.5))),8.3,8.9,ang,CL.near.sk);
+t+=`<circle cx="${g1(c[0]+fh[0]*9.5-hd[0]*1.3)}" cy="${g1(c[1]+fh[1]*9.5-hd[1]*1.3)}" r="1.7" fill="${CL.near.sk}"/>`;
+t+=`<path d="${crD([V2.a(c,V2.a(V2.m(fh,8.6),V2.m(hd,4))),V2.a(c,V2.a(V2.m(fh,3),V2.m(hd,9.2))),V2.a(c,V2.a(V2.m(fh,-6),V2.m(hd,8.4)))])}" stroke="${CL.hair}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+t+=ellD(V2.a(c,V2.a(V2.m(fh,-.6),V2.m(hd,-.8))),1.9,2.6,ang,CL.near.skd);
+t+=`<circle cx="${g1(c[0]+fh[0]*5.6+hd[0]*1.4)}" cy="${g1(c[1]+fh[1]*5.6+hd[1]*1.4)}" r="1" fill="#241811"/>`;
+t+=`<path d="M${P2(V2.a(c,V2.a(V2.m(fh,-5),V2.m(hd,7))))} Q${P2(V2.a(c,V2.a(V2.m(fh,-1),V2.m(hd,9.4))))} ${P2(V2.a(c,V2.a(V2.m(fh,3),V2.m(hd,9))))}" stroke="${CL.hairL}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".8"/>`}
+else{t+=`<circle cx="${g1(c[0]+hd[0]*11)}" cy="${g1(c[1]+hd[1]*11)}" r="3.8" fill="${CL.hair}"${OL}/>`;
+t+=ellD(V2.a(c,V2.m(hd,1.6)),9.3,9.6,ang,CL.hair,OL);
+t+=ellD(V2.a(c,V2.m(fh,8.1)),1.7,2.4,ang,CL.near.skd)+ellD(V2.a(c,V2.m(fh,-8.1)),1.7,2.4,ang,CL.near.skd);
+t+=ellD(V2.a(c,V2.m(hd,-1.2)),7.9,8.7,ang,CL.near.sk)}
+return t+ellD(c,9.6,10,ang,'url(#pa2h)')};
+s+=`<defs><linearGradient id="pa2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient><radialGradient id="pa2h" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>`;
+if(F){const B=M.back||[];s+=(B.includes('l2')?leg(2,'far'):'')+(B.includes('a2')?arm(2,'far'):'')+(B.includes('l1')?leg(1,'near'):'')+(B.includes('a1')?arm(1,'near'):'');
+s+=torso()+head();s+=(B.includes('l2')?'':leg(2,'far'))+(B.includes('l1')?'':leg(1,'near'))+(B.includes('a2')?'':arm(2,'far'))+(B.includes('a1')?'':arm(1,'near'))}
+else{s+=arm(2,'far')+leg(2,'far')+torso()+head()+leg(1,'near')+arm(1,'near')}
+for(const R of [].concat(M.prop||[]))if(R.type==='pbars'&&!F)s+=`<line x1="${R.at[0]-64}" y1="${R.at[1]+5}" x2="${R.at[0]+56}" y2="${R.at[1]+5}" stroke="#6b655f" stroke-width="6" stroke-linecap="round" opacity=".9"/>`;
+return s}
+/* accessoires : mêmes formes, un peu de relief */
+function props2(M,o,front){let s='';for(const R of [].concat(M.prop||[])){const at=R.at||[0,0];
+if(R.type==='rig'){const [bx,by]=at,px=R.px,fy=R.fy,x0=Math.min(bx,px),x1=Math.max(bx,px);
+s+=`<rect x="${bx-300}" y="${fy}" width="600" height="16" fill="#18181b"/><rect x="${bx-300}" y="${fy}" width="600" height="1.6" fill="#3a3a41"/>`;
+s+=`<rect x="${px-13}" y="${fy-3}" width="26" height="3" rx="1" fill="#3b3b42"/><rect x="${px-5}" y="${by-34}" width="10" height="${fy-by+31}" fill="#2a2a30"/><rect x="${px-5}" y="${by-34}" width="2" height="${fy-by+31}" fill="#46464e"/>`;
+for(let y=by+14;y<fy-8;y+=16)s+=`<circle cx="${px}" cy="${y}" r="1.2" fill="#15151a"/>`;
+s+=`<rect x="${x0}" y="${by-4}" width="${x1-x0}" height="8" fill="#34343b"/><rect x="${x0}" y="${by-4}" width="${x1-x0}" height="1.6" fill="#55555e"/><circle cx="${bx}" cy="${by}" r="5.6" fill="#9a948d" stroke="#5b5651" stroke-width="1"/><circle cx="${bx-1.4}" cy="${by-1.4}" r="2" fill="#d6d0c8"/>`}
+else if(R.type==='bar')s+=`<line x1="${at[0]-14}" y1="${at[1]+9}" x2="${at[0]+30}" y2="${at[1]-18}" stroke="#3f3b37" stroke-width="7" stroke-linecap="round"/><circle cx="${at[0]}" cy="${at[1]}" r="6" fill="#9a948d"/><circle cx="${at[0]-1.5}" cy="${at[1]-1.5}" r="2.2" fill="#d6d0c8"/>`;
+else if(R.type!=='ground')s+=props(M,o,front)}
+return s}
+/* squelette : comme fk, avec « se » = épaules haussées (+) ou abaissées (-) le long du tronc */
+function fk2(P,F){if(!P.se)return fk(P,F);const o=fk({...P},F),d=dv((P.t||0)+180),k=-P.se;
+const mv=q=>[q[0]+d[0]*k,q[1]+d[1]*k];for(const n of ['sh','sh1','sh2','e1','e2','w1','w2','hd1','hd2'])if(o[n])o[n]=mv(o[n]);return o}
+/* étapes : soit une pose fixe (p), soit une trajectoire (f : u de 0 à 1 → pose), avec sa façon d'accélérer (e) */
+const EZ={io:u=>u*u*u*(u*(u*6-15)+10),s:u=>.5-Math.cos(Math.PI*u)/2,lin:u=>u,in:u=>u*u*u,out:u=>1-Math.pow(1-u,3),
+/* poussée : démarre fort, ralentit en fin de course */
+push:u=>1-Math.pow(1-u,2.2)*(1+1.2*u)};
+function timeline2(M){const K=M.k.map((k,i)=>({...k,_i:i,p:{...M.base,...(k.f?k.f(1):k.p)}}));let T=0;const seg=[];
+K.forEach((k,i)=>{const prev=K[(i-1+K.length)%K.length];seg.push({from:prev,to:k,t0:T,d:k.d||0,h:k.h||0});T+=(k.d||0)+(k.h||0)});return {seg,T}}
+function pose2(M,tl,t){let S=tl.seg[tl.seg.length-1],i=tl.seg.length-1;
+for(let j=0;j<tl.seg.length;j++){const g=tl.seg[j];if(t<g.t0+g.d+g.h){S=g;i=j;break}}
+const u=S.d?Math.min(1,(t-S.t0)/S.d):1,E=EZ[S.to.e]||(S.d<.4?EZ.s:EZ.io);
+const p=S.to.f?{...M.base,...S.to.f(E(u),u)}:lerpP(S.from.p,S.to.p,E(u),M.wrap);
+const wOf=k=>k.w??(k._i===0?.3:1);
+if(M.mu&&!S.to.m&&!S.from.m){const a=wOf(S.from),b=wOf(S.to),w=a+(b-a)*E(u),m={};for(const k in M.mu)m[k]=M.mu[k]*w;p._m=m}
+else if(S.to.m||S.from.m){const a=S.from.m||{},b=S.to.m||{},m={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))m[k]=(a[k]||0)+((b[k]||0)-(a[k]||0))*E(u);p._m=m}return {p,S,i}}
+/* mouvement : départs et arrêts doux, tête qui suit le tronc avec un léger retard, respiration pendant les maintiens */
+function poseAt2(M,tl,time){const t=((time%tl.T)+tl.T)%tl.T,{p,S,i}=pose2(M,tl,t);
+if(!M.nolag&&p.h!=null){const q=pose2(M,tl,((t-.12)%tl.T+tl.T)%tl.T).p;if(q.h!=null&&Math.abs(q.h-p.h)<40)p.h=p.h*.6+q.h*.4}
+const ht=t-S.t0-S.d;let br=0;if(ht>0&&S.h>0){const rest=S.h-ht;br=Math.sin(ht*Math.PI*2/3.6)*Math.min(1,ht/.5,rest/.5)}
+const F=M.v==='f',q=pose2(M,tl,((t-.05)%tl.T+tl.T)%tl.T).p,h1=place2(fk2(p,F),M,p).head,h0=place2(fk2(q,F),M,q).head;let hv=[(h1[0]-h0[0])/.05,(h1[1]-h0[1])/.05];const hm=Math.hypot(...hv);if(hm>260)hv=V2.m(hv,260/hm);
+p._hv=hv;p._br=br;p._t=time;p.zt=(p.zt??1)*(1+.014*br);if(br)p.se=(p.se||0)+.6*br;return {p,c:S.to.c,i}}
+/* cadre : boîte englobante sur toute l'animation (nouveau squelette) */
+function bbox2(M){const RG=[].concat(M.prop||[]).find(R=>R.type==='rig');const tl=timeline2(M),F=M.v==='f';let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+for(let t=0;t<tl.T;t+=tl.T/60){const p=pose2(M,tl,t).p,o=place2(fk2(p,F),M,p);for(const k in o){const r=(RAD[k]||4)+6+(k==='head'?3:0);x0=Math.min(x0,o[k][0]-r);x1=Math.max(x1,o[k][0]+r);y0=Math.min(y0,o[k][1]-r);y1=Math.max(y1,o[k][1]+r)}}
+if(RG){x0=Math.min(x0,RG.at[0]-12,RG.px-16);x1=Math.max(x1,RG.at[0]+12,RG.px+16);y0=Math.min(y0,RG.at[1]-40);y1=Math.max(y1,RG.fy+14)}
+for(const R of [].concat(M.prop||[]).filter(R=>R.type!=='rig')){if(R.at){x0=Math.min(x0,R.at[0]-(R.w||20));x1=Math.max(x1,R.at[0]+(R.w||30));y0=Math.min(y0,R.at[1]-20)}if(R.type==='wall'||R.type==='box'||R.type==='post'){x0=Math.min(x0,R.x-6);x1=Math.max(x1,R.x+(R.w||10)+6);if(R.type==='box')y0=Math.min(y0,PA.GROUND-R.h-6)}}
+if(M.anchor==='floor'||M.anchor.floor||[].concat(M.prop||[]).some(R=>/wall|box|post|pbars|ground/.test(R.type)))y1=Math.max(y1,PA.GROUND+10);let w=Math.max(RG?150:250,x1-x0),h=Math.max(150,y1-y0);const AR=h>w*1.1?1:4/3;if(w/h<AR)w=h*AR;else h=w/AR;
+const cx=(x0+x1)/2,cy=(y0+y1)/2;return [cx-w/2,cy-h/2,w,h].map(g1)}
 /* PRIMAL · mouvements animés : aides communes */
 const R2D=180/Math.PI;
 function ik(dx,dy,L1,L2,b){let d=Math.hypot(dx,dy);d=Math.min(Math.max(d,Math.abs(L1-L2)+.5),L1+L2-.05);const an=Math.atan2(dx,dy)*R2D,al=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d))*R2D,a=an+b*al,kx=Math.sin(a/R2D)*L1,ky=Math.cos(a/R2D)*L1;return [Math.round(a),Math.round(Math.atan2(dx-kx,dy-ky)*R2D)]}
@@ -2130,7 +2283,7 @@ k:[{p:{},d:.7,h:.4,c:'Suspendu bras tendus'},
 {p:{t:200,h:205,b:-7,a1:165,f1:165,a2:165,f2:165,za1:.85,za2:.85,l1:-14,s1:-14,l2:-14,s2:-14},d:1,h:1.6,c:'Poitrine vers la barre, dos cambré, bras tendus'},
 {p:{},d:1,h:.2}],
 cues:['Omoplates serrées et basses.','Bras tendus : c’est le dos qui travaille.','Tiens la position, respire.']},
-{id:'tractarcher',n:'Tractions archer',al:['Tractions archer'],v:'f',anchor:{j:'w1',at:[205,60]},prop:{type:'barF',at:[150,60],w:85},hl:['a1','a2'],
+{id:'tractarcher',n:'Tractions archer',al:['Tractions archer'],v:'f',anchor:{j:'w1',at:[205,60]},prop:{type:'barF',at:[150,60],w:85},hl:['a1','a2'],mu:{lat:1,bi:.8,fore:.6,abs:.3},
 base:{...FS,a1:131,f1:131,a2:-131,f2:-131,l1:2,s1:2,l2:-2,s2:-2,p1:30,p2:-30},
 k:[{p:{},d:.8,h:.4,c:'Suspendu, prise très large'},
 {p:{...AR(1,30.5,-13,-1),a2:-104,f2:-104,l1:6,s1:6,l2:2,s2:2},d:1.4,h:.5,c:'Tire vers une main, l’autre bras reste tendu'},
@@ -2138,7 +2291,7 @@ k:[{p:{},d:.8,h:.4,c:'Suspendu, prise très large'},
 {p:{...AR(2,-30.5,-13,1),a1:104,f1:104,l1:-2,s1:-2,l2:-6,s2:-6},d:1.4,h:.5,c:'Puis vers l’autre main'},
 {p:{},d:1.2,h:.2}],
 cues:['Le bras tendu aide le moins possible.','Menton au-dessus de la main qui tire.','Ventre serré, jambes calmes.']},
-{id:'rowing',n:'Rowing inversé',al:['Rowing','Tractions australiennes','Rowing aux anneaux','Rowing incliné','Rowing horizontal','Rowing prise large','Rowing lesté'],anchor:{j:'an1',at:[70],floor:true},prop:{type:'bar',at:[172,130]},hl:['a1'],
+{id:'rowing',n:'Rowing inversé',al:['Rowing','Tractions australiennes','Rowing aux anneaux','Rowing incliné','Rowing horizontal','Rowing prise large','Rowing lesté'],anchor:{j:'an1',at:[70,202]},prop:{type:'bar',at:[172,130]},hl:['a1'],mu:{lat:.9,bi:.7,del:.5,abs:.3,glu:.3,fore:.5},
 base:ROWP(0),
 k:[{p:{},d:.8,h:.4,c:'Sous la barre, corps droit, talons au sol, bras tendus'},
 {p:ROWP(1),d:1.1,h:.5,c:'Tire la poitrine vers la barre, coudes vers l’arrière'},
@@ -2319,16 +2472,224 @@ k:[{p:{},d:1,h:.6,c:'Suspendu bras tendus, prise un peu plus large que les épau
 {p:{t:192,h:188,a1:150,f1:175,a2:150,f2:175,l1:15,s1:5,l2:15,s2:5},d:.7,h:0,c:'Redescends en contrôle'}],
 cues:['Apprends d’abord les tractions poitrine à la barre et les dips à la barre.','Le balancier vient des hanches, bras tendus.','Tire vers les hanches puis bascule vite les épaules au-dessus de la barre.']}
 ];
+/* PRIMAL · mouvements à la barre, version réaliste (ESSAI, modif 9)
+On décrit où sont les épaules par rapport à la barre (x vers l'avant, y vers le bas), l'inclinaison du tronc,
+les épaules haussées ou abaissées (se) et les jambes. Les bras sont calculés pour que les mains restent sur la barre.
+Entre deux états, les épaules suivent une ligne droite (comme en vrai) au lieu de tourner autour des articulations.
+Avant et après la série : debout sous la barre, petit saut pour l'attraper, et retour au sol en amortissant.
+m = effort des muscles (0 à 1) : lat dorsaux, bi biceps, tri triceps, del épaules, fore avant-bras, abs, pec, glu fessiers, quad, ham ischios, calf mollets. */
+function barPose(st){const w=[-st.x,-st.y];return {t:st.t,h:st.h??st.t,b:st.b||0,se:st.se||0,up:st.up||0,...AR(1,w[0],w[1]),...AR(2,w[0],w[1]),
+l1:st.l,s1:st.s,p1:st.p,l2:st.l-(st.dl??3),s2:st.s-(st.dl??3),p2:st.p}}
+const mixS=(A,B,u)=>{const o={};for(const k in A)o[k]=A[k]+((B[k]??A[k])-A[k])*u;return o};
+/* suite d'états → étapes ; from = état de départ s'il n'est pas l'état précédent, anc = appui de l'étape, fx = petits mouvements secondaires */
+function barSeq(L){return L.map((x,i)=>{const A=x.from||L[(i-1+L.length)%L.length].st,B=x.st;
+return {f:(e,u)=>{let s=mixS(A,B,e);if(x.fx)s=x.fx(s,u);const p=barPose(s);if(x.anc)p.anc=x.anc;return p},d:x.d,h:x.h||0,e:x.e,c:x.c,m:x.m}})}
+const sinU=u=>Math.sin(Math.PI*u);
+/* sol, appui des pieds et accroupi pour une barre en (bx,by), à partir de l'état suspendu H */
+function barKit(bx,by,H){const low=o=>Math.max(o.an1[1]+4,o.to1[1]+3,o.an2[1]+4,o.to2[1]+3);
+const oh=fk2(barPose(H),false),fy=by+low(oh)-oh.w1[1]+16;
+const ST={x:-1,y:56.3,t:180,h:180,se:2.5,b:0,l:0,s:0,p:90,dl:0,up:0},CR={...ST,t:167,h:174,b:2,l:44,s:-34};
+const oc=fk2(barPose(CR),false),anc={j:'an1',at:[g1(bx+oc.an1[0]-oc.w1[0]),fy-4]};
+const CRw={...CR,up:by-(fy-4-(oc.an1[1]-oc.w1[1]))};
+return {fy,ST,CR,CRw,anc,rig:{type:'rig',at:[bx,by],fy,px:bx+132}}}
+/* balancement qui s'amortit après avoir attrapé la barre : tout le corps pivote autour des mains */
+const swing=(amp,n)=>(s,u)=>{const th=amp*Math.sin(2*Math.PI*n*u)*Math.pow(1-u,1.4),r=th*Math.PI/180;
+return {...s,x:s.x+s.y*Math.sin(r),y:s.y*Math.cos(r),t:s.t+th,h:s.h+th*.8,l:s.l+th*1.25,s:s.s+th*1.5}};
+/* Traction */
+const TRH={x:-1,y:56.8,t:180,h:180,se:4,b:0,l:3,s:-2,p:28,dl:4,up:0},
+TRA={...TRH,x:-2,y:55.5,t:183,h:182,se:-1.5,b:-1,l:9,s:5,p:36},
+TRT={...TRH,x:-10,y:1,t:191,h:196,se:-1,b:-3,l:15,s:9,p:42};
+const KT=barKit(150,40,TRH);
+const PULL={lat:1,bi:.9,fore:.8,abs:.45},LOW={lat:.55,bi:.45,fore:.6,abs:.3},ENG={lat:.5,fore:.6,abs:.25};
+/* Muscle-up (barre) */
+const MUH={x:0,y:56.8,t:180,h:180,se:3,b:0,l:3,s:0,p:30,dl:3,up:0},
+MUK={...MUH,x:15,y:54.5,t:164,h:160,se:-1,b:-6,l:-20,s:-30,p:-4,dl:4},
+MUC={...MUH,x:-16,y:54,t:199,h:192,se:-1,b:5,l:32,s:30,p:64},
+MUP={...MUH,x:-27,y:15,t:236,h:226,se:-2,b:3,l:52,s:46,p:84},
+MUB={...MUH,x:9,y:-9,t:128,h:140,se:0,b:4,l:14,s:6,p:40},
+MUS={...MUH,x:4,y:-55.5,t:172,h:172,se:-2.5,b:2,l:6,s:0,p:34};
+const KM=barKit(150,140,MUH);
+/* entrée et sortie communes : debout, accroupi, saut, … , descente au sol */
+const jumpIn=(K,H,c)=>[
+{st:K.ST,from:K.CR,anc:K.anc,d:.6,h:.6,e:'io',c:'Debout sous la barre, bras tendus vers elle',m:{}},
+{st:K.CR,anc:K.anc,d:.45,h:.05,e:'io',c:'Plie les jambes…',m:{quad:.5,glu:.4}},
+{st:H,from:K.CRw,d:.42,e:'out',c:'… saute et attrape la barre',m:{quad:.9,calf:.8,glu:.6,fore:.5}}];
+const dropOut=K=>({st:K.CRw,d:.4,h:.05,e:'in',c:'Lâche la barre et amortis en pliant les jambes',m:{quad:.7,glu:.4}});
+const M4=[
+{id:'traction',n:'Traction',al:['Traction','Tractions','Tractions lestées','Tractions supination (chin-ups)'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['a1'],nolag:1,
+base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1.4,h:.2,e:'lin',c:'Suspendu bras tendus, laisse le balancement s’arrêter',fx:swing(7,1.25),m:{fore:.4}},
+{st:TRA,d:.45,h:.2,c:'Engage les épaules : abaisse-les, ventre serré',m:ENG},
+{st:TRT,d:1.05,h:.35,e:'push',c:'Tire : coudes vers les côtes, poitrine vers la barre, menton au-dessus',fx:(s,u)=>({...s,l:s.l-7*sinU(u),s:s.s-11*sinU(u)}),m:PULL},
+{st:TRA,d:1.9,h:.15,e:'io',c:'Redescends lentement jusqu’aux bras tendus',fx:(s,u)=>({...s,l:s.l+3*sinU(u)}),m:LOW},
+{st:TRT,d:1.05,h:.35,e:'push',c:'Encore une : tire sans élan',fx:(s,u)=>({...s,l:s.l-7*sinU(u),s:s.s-11*sinU(u)}),m:PULL},
+{st:TRA,d:1.9,h:.1,e:'io',c:'Redescends lentement jusqu’aux bras tendus',fx:(s,u)=>({...s,l:s.l+3*sinU(u)}),m:LOW},
+{st:TRH,d:.45,h:.25,c:'Relâche les épaules',m:{fore:.4}},
+dropOut(KT)]),
+cues:['Pas d’élan : jambes calmes, ventre serré.','Tire les coudes vers les côtes.','Amplitude complète, bras tendus en bas.']},
+{id:'muscleup',n:'Muscle-up',al:['Muscle-up','Muscle-up (barre)'],anchor:{j:'w1',at:[150,140]},prop:KM.rig,hl:['a1','t'],
+base:barPose(KM.ST),
+k:barSeq([...jumpIn(KM,MUH),
+{st:MUH,d:.9,h:.2,e:'lin',c:'Suspendu bras tendus, prise un peu plus large que les épaules',fx:swing(5,1),m:{fore:.45}},
+{st:MUK,d:.6,e:'s',c:'Balancier : poitrine en avant, jambes derrière',m:{abs:.35,lat:.5,fore:.6,glu:.4}},
+{st:MUC,d:.6,e:'s',c:'… puis creuse (hollow), jambes devant',m:{abs:.9,lat:.6,fore:.6,quad:.4}},
+{st:MUP,d:.5,e:'push',c:'Tire fort, hanches vers la barre',m:{lat:1,bi:.8,abs:.6,fore:.8}},
+{st:MUB,d:.32,e:'s',c:'Bascule vite la poitrine au-dessus de la barre',m:{pec:.7,tri:.6,abs:.4,lat:.4,del:.4}},
+{st:MUS,d:.6,h:.9,e:'push',c:'Pousse jusqu’aux bras tendus',m:{tri:1,pec:.7,del:.6,abs:.3}},
+{st:MUB,d:.85,e:'io',c:'Redescends en contrôle',m:{tri:.75,pec:.6,del:.4}},
+{st:MUP,d:.55,e:'io',c:'Redescends en contrôle',m:{lat:.6,bi:.5,fore:.6}},
+{st:MUH,d:.7,h:.2,e:'io',c:'Retour suspendu, sans à-coup',fx:(s,u)=>({...s,l:s.l-10*sinU(u),s:s.s-12*sinU(u)}),m:{fore:.45}},
+dropOut(KM)]),
+cues:['Apprends d’abord les tractions poitrine à la barre et les dips à la barre.','Le balancier vient des hanches, bras tendus.','Tire vers les hanches puis bascule vite les épaules au-dessus de la barre.']}
+];
+/* Lot 1 (modif 9, étape 2) : les autres mouvements à la barre et aux barres parallèles */
+const SCA={...TRH,x:-2,y:56.5,se:-3,b:-1.5,l:6,s:2},
+ARC={...TRH,x:-9,y:51.5,t:204,h:210,se:-3,b:-7,l:-12,s:-14,p:20},
+LRU={...TRA,x:-4,y:55.5,t:192,h:188,b:4,l:98,s:98,p:160,dl:2},
+FLT={...TRA,x:-15,y:54,t:270,h:270,se:-2.5,b:2,l:210,s:100,p:170,dl:2},
+BLT={...TRA,x:18,y:51,t:90,h:96,se:-1,b:0,l:58,s:-80,p:-90,dl:2},
+TRL={...TRH,l:-3,s:-8,dl:5};
+const DPS={x:2,y:-56,t:172,h:172,se:-2,b:1,l:10,s:-55,p:20,dl:6,up:0},
+DPB={...DPS,x:20,y:-25,t:148,h:150,se:0,b:2,l:16,s:-72,p:10},DPD={...DPS,se:-3.5,l:14};
+const PB={type:'pbars',at:[160,112]},PBA={j:'w1',at:[160,112]};
+const HOLD={fore:.45};
+M4.push(
+{id:'suspension',n:'Suspension passive',al:['Suspension passive à la barre'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['a1'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1.2,h:2.4,e:'lin',c:'Suspendu, bras tendus, épaules relâchées',fx:swing(5,1),m:{fore:.5,lat:.3}},
+{st:TRL,d:1.6,h:.8,c:'Respire et laisse le corps s’allonger',m:{fore:.5,lat:.35}},
+{st:TRH,d:1.6,h:.8,m:{fore:.5,lat:.3}},dropOut(KT)]),
+cues:['Mains un peu plus larges que les épaules.','Relâche les épaules, respire.','Pieds au sol ou sur une box si c’est trop dur.']},
+{id:'scapular',n:'Scapular pulls',al:['Scapular pulls'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['t'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1,h:.4,e:'lin',c:'Suspendu, épaules relâchées vers les oreilles',fx:swing(5,1),m:HOLD},
+{st:SCA,d:.8,h:.8,c:'Bras tendus : abaisse les épaules, le corps monte un peu',m:{lat:.85,fore:.5}},
+{st:TRH,d:.8,h:.3,c:'Relâche doucement',m:HOLD},
+{st:SCA,d:.8,h:.8,c:'Encore : omoplates vers le bas et l’arrière',m:{lat:.85,fore:.5}},
+{st:TRH,d:.8,h:.2,m:HOLD},dropOut(KT)]),
+cues:['Les coudes ne plient pas.','Seules les omoplates bougent : vers le bas et l’arrière.','Petit mouvement, bien contrôlé.']},
+{id:'archhang',n:'Arch hangs',al:['Arch hangs'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['t'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1,h:.3,e:'lin',c:'Suspendu bras tendus',fx:swing(5,1),m:HOLD},
+{st:ARC,d:1,h:1.6,c:'Poitrine vers la barre, dos cambré, bras tendus',m:{lat:.85,back:.7,del:.4,fore:.55}},
+{st:TRH,d:1,h:.3,c:'Reviens suspendu',m:HOLD},dropOut(KT)]),
+cues:['Omoplates serrées et basses.','Bras tendus : c’est le dos qui travaille.','Tiens la position, respire.']},
+{id:'negpull',n:'Tractions négatives',al:['Tractions négatives'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['a1'],nolag:1,base:barPose(KT.ST),
+k:barSeq([
+{st:KT.ST,from:KT.CR,anc:KT.anc,d:.6,h:.6,e:'io',c:'Debout sous la barre (ou sur une box)',m:{}},
+{st:KT.CR,anc:KT.anc,d:.45,h:.05,e:'io',c:'Plie les jambes…',m:{quad:.5,glu:.4}},
+{st:TRT,from:KT.CRw,d:.6,h:.6,e:'out',c:'… saute jusqu’en haut, menton au-dessus de la barre',m:{lat:.8,bi:.8,fore:.7,quad:.6}},
+{st:TRA,d:3.8,h:.2,e:'s',c:'Descends très lentement, 3 à 5 secondes',m:{lat:.9,bi:.8,fore:.7,abs:.4}},
+{st:TRH,d:.4,h:.2,c:'Bras tendus en bas',m:HOLD},dropOut(KT)]),
+cues:['Le plus lent possible, surtout au début de la descente.','Épaules engagées tout du long.','Bras complètement tendus en bas.']},
+{id:'legraise',n:'Relevés de jambes suspendu',al:['Relevés de jambes suspendu'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['t','l1'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1,h:.2,e:'lin',c:'Suspendu, laisse le corps s’immobiliser',fx:swing(5,1),m:HOLD},
+{st:TRA,d:.45,h:.2,c:'Épaules engagées, ventre serré',m:{lat:.4,abs:.4,fore:.5}},
+{st:LRU,d:1.2,h:.4,e:'push',c:'Monte les jambes tendues au moins à l’horizontale',m:{abs:1,hip:.9,lat:.45,fore:.6}},
+{st:TRA,d:1.6,h:.1,e:'io',c:'Redescends lentement sans balancer',m:{abs:.6,hip:.5,lat:.4,fore:.6}},
+{st:LRU,d:1.2,h:.4,e:'push',c:'Encore une, bassin enroulé en haut',m:{abs:1,hip:.9,lat:.45,fore:.6}},
+{st:TRA,d:1.6,h:.1,e:'io',c:'Redescends lentement sans balancer',m:{abs:.6,hip:.5,lat:.4,fore:.6}},
+{st:TRH,d:.4,h:.2,m:HOLD},dropOut(KT)]),
+cues:['Pas de balancier.','Enroule le bassin en haut.','Genoux pliés pour commencer.']},
+{id:'frontlever',n:'Front lever (tuck)',al:['Front lever (tuck)'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['t','a1'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1,h:.2,e:'lin',c:'Suspendu bras tendus',fx:swing(5,1),m:HOLD},
+{st:TRA,d:.45,h:.2,c:'Épaules tirées vers le bas',m:{lat:.5,fore:.5}},
+{st:FLT,d:1.6,h:1.6,c:'Bras tendus : monte le corps à l’horizontale, genoux groupés',m:{lat:1,abs:.8,del:.5,fore:.65}},
+{st:TRA,d:1.4,h:.2,c:'Redescends en contrôle',m:{lat:.6,abs:.4,fore:.5}},
+{st:TRH,d:.4,h:.2,m:HOLD},dropOut(KT)]),
+cues:['Bras tendus, épaules tirées vers le bas.','Dos plat à l’horizontale.','Écarte les genoux de la poitrine pour progresser.']},
+{id:'backlever',n:'Back lever (tuck)',al:['Back lever (tuck)'],anchor:{j:'w1',at:[150,40]},prop:KT.rig,hl:['t','a1'],nolag:1,base:barPose(KT.ST),
+k:barSeq([...jumpIn(KT,TRH),
+{st:TRH,d:1,h:.2,e:'lin',c:'Suspendu bras tendus',fx:swing(5,1),m:HOLD},
+{st:TRA,d:.45,h:.2,c:'Épaules engagées, ventre serré',m:{lat:.4,abs:.4,fore:.5}},
+{st:BLT,d:1.8,h:1.6,c:'Bascule en arrière : corps à l’horizontale face au sol, genoux groupés',m:{pec:.7,bi:.8,del:.6,abs:.5,back:.5,fore:.6}},
+{st:TRA,d:1.6,h:.2,c:'Reviens doucement suspendu',m:{bi:.5,del:.4,abs:.4,fore:.5}},
+{st:TRH,d:.4,h:.2,m:HOLD},dropOut(KT)]),
+cues:['Bras tendus, à apprendre progressivement (épaules sensibles).','Passe d’abord par le « skin the cat ».','Corps gainé, regarde vers le sol.']},
+{id:'appui',n:'Tenue en appui aux barres',al:['Tenue en appui aux barres'],anchor:PBA,prop:PB,hl:['a1'],base:barPose(DPS),
+k:barSeq([{st:DPS,d:1,h:1.2,c:'Bras tendus, épaules basses',m:{tri:.6,del:.4,lat:.4}},
+{st:DPD,d:1,h:1.4,c:'Pousse les barres vers le bas : épaules loin des oreilles. Respire',m:{tri:.7,lat:.65,del:.4}}]),
+cues:['Épaules loin des oreilles.','Coudes verrouillés.','Corps gainé et immobile.']},
+{id:'dipsneg',n:'Dips négatifs',al:['Dips négatifs'],anchor:PBA,prop:PB,hl:['a1'],base:barPose(DPS),
+k:barSeq([{st:DPS,d:.8,h:.6,c:'En appui bras tendus',m:{tri:.5,del:.3}},
+{st:DPB,d:3.8,h:.3,e:'s',c:'Descends très lentement, 3 à 5 secondes',m:{tri:.9,pec:.8,del:.6}},
+{st:DPS,d:.9,h:0,c:'Remonte en t’aidant des jambes',m:{tri:.5,pec:.3}}]),
+cues:['Le plus lent possible.','Coudes vers l’arrière.','Pas plus bas que le haut des bras à l’horizontale.']},
+{id:'dips',n:'Dips',al:['Dips','Dips aux barres parallèles','Dips lestés','Dips aux barres'],anchor:PBA,prop:PB,hl:['a1'],base:barPose(DPS),
+k:barSeq([{st:DPS,d:1,h:.6,c:'En appui bras tendus, épaules basses, loin des oreilles',m:{tri:.45,del:.3}},
+{st:DPB,d:1.6,h:.3,e:'io',c:'Descends : haut des bras à l’horizontale, coudes vers l’arrière',m:{tri:.8,pec:.8,del:.6}},
+{st:DPS,d:1.1,h:0,e:'push',c:'Pousse fort pour remonter jusqu’aux bras tendus',m:{tri:1,pec:.7,del:.5}}]),
+cues:['Épaules basses et serrées, jamais près des oreilles.','Buste un peu penché en avant, coudes qui partent vers l’arrière.','Pas plus bas que le haut des bras à l’horizontale si tes épaules tirent.']});
+/* Rowing inversé : le corps gainé pivote autour des talons, les mains restent sur la barre à chaque instant */
+function ROWT(t){const r=Math.PI/180,B=[102.4,-71.7],S=[137*Math.sin(t*r),137*Math.cos(t*r)],l=t-180;
+return {t,h:t,b:0,l1:l,s1:l,p1:t+70,l2:l,s2:l,p2:t+70,...AR(1,B[0]-S[0],B[1]-S[1],1),...AR(2,B[0]-S[0],B[1]-S[1],1)}}
+{const R0=M3.find(m=>m.id==='rowing'),lo=100.4,hi=120.4;
+M4.push({...R0,prop:[{type:'ground'},{type:'bar',at:[172,130]}],base:ROWT(lo),mu:null,
+k:[{f:()=>ROWT(lo),d:.8,h:.4,c:'Sous la barre, corps droit, talons au sol, bras tendus',m:{lat:.3,fore:.4,abs:.3,glu:.3}},
+{f:e=>ROWT(lo+(hi-lo)*e),d:1.1,h:.5,e:'push',c:'Tire la poitrine vers la barre, coudes vers l’arrière',m:{lat:.95,bi:.75,del:.55,abs:.4,glu:.4,fore:.55}},
+{f:e=>ROWT(hi-(hi-lo)*e),d:1.4,h:0,e:'io',c:'Redescends bras tendus, corps gainé',m:{lat:.55,bi:.45,abs:.35,glu:.35,fore:.45}}]})}
+/* Lot 2 : pompes. Corps gainé qui pivote autour des chevilles (pointes de pieds au sol), mains fixes à plat (hn = sens des doigts).
+H = poignet par rapport à la cheville ; t = inclinaison du corps ; bras calculés pour arriver sur les mains. */
+const R1=Math.PI/180,SHL=137,shOf=t=>[SHL*Math.sin(t*R1),SHL*Math.cos(t*R1)];
+function PUSHT(t,H,o={}){const S=shOf(t),l=t-180;
+return {t,h:t+(o.dh||0),b:o.b||0,l1:l,s1:l,p1:o.p??58,l2:l,s2:l,p2:o.p??58,hn1:o.hn??90,hn2:o.hn??90,...AR(1,H[0]-S[0],H[1]-S[1],-1),...AR(2,H[0]-S[0],H[1]-S[1],-1)}}
+/* inclinaison du corps pour que les bras soient tendus (d = distance épaule-poignet) : par dichotomie */
+function tReach(H,d,lo,hi){for(let i=0;i<40;i++){const m=(lo+hi)/2,S=shOf(m),k=Math.hypot(H[0]-S[0],H[1]-S[1]);if((k>d)===(Math.cos(lo*R1)>Math.cos(hi*R1)?false:true))lo=m;else hi=m}return (lo+hi)/2}
+const tAtY=y=>Math.acos(Math.max(-1,Math.min(1,y/SHL)))/R1;
+function pushMove(id,H,tTop,tBot,o,ks){const M0=M3.find(m=>m.id===id),A=o.anc;
+const P=t=>PUSHT(t,H,o);
+return {...M0,anchor:A,prop:[{type:'ground'}].concat(M0.prop||[]),base:P(tTop),
+k:[{f:()=>P(tTop),d:.8,h:.4,c:ks[0],w:.35},
+{f:e=>P(tTop+(tBot-tTop)*e),d:o.dd||1.3,h:.25,e:'io',c:ks[1],w:.8},
+{f:e=>P(tBot+(tTop-tBot)*e),d:o.du||.95,h:.1,e:'push',c:ks[2],w:1}]}}
+{const AN={j:'an1',at:[60,197]},H=[129,6],top=tReach(H,56.3,100,130),bot=tAtY(-15);
+const Hd=[124,6],topd=tReach(Hd,56.3,100,130);
+const Hp=[104,6],topp=tReach(Hp,56.3,95,140),botp=tAtY(-17);
+const ANi={j:'an1',at:[70,197]},Hi=[144,-39],topi=tReach(Hi,56.3,105,150),boti=tAtY(-56);
+const ANw={j:'an1',at:[112,202]},Hw=[102,-121],topw=tReach(Hw,56,140,175),botw=Math.asin(80/SHL)/R1;
+const g=id=>M3.find(m=>m.id===id).k.map(k=>k.c);
+M4.push(pushMove('pompe',H,top,bot,{anc:AN},g('pompe')),
+pushMove('pompediam',Hd,topd,bot,{anc:AN,du:1.05},g('pompediam')),
+pushMove('pseudo',Hp,topp,botp,{anc:AN,hn:-90,dh:-6},g('pseudo')),
+pushMove('pompeincl',Hi,topi,boti,{anc:ANi},g('pompeincl')),
+pushMove('pompemur',Hw,topw,180-botw,{anc:ANw,p:90,hn:180,dd:1.1,du:.9},g('pompemur')))}
+/* muscles qui travaillent, pour les autres mouvements (effort : 0,3 au départ, 1 pendant le travail) */
+const MU={squat:{quad:1,glu:.8,ham:.3,abs:.3},sautes:{quad:1,glu:.9,calf:.8},charniere:{ham:1,glu:.9,back:.6},sdtune:{ham:1,glu:1,back:.5,abs:.3},
+pompe:{pec:1,tri:.8,del:.6,abs:.5},pompediam:{tri:1,pec:.7,del:.5,abs:.4},pompeincl:{pec:.9,tri:.7,del:.5,abs:.4},pompemur:{pec:.8,tri:.6,del:.5},
+pseudo:{del:1,pec:.8,tri:.7,abs:.6,fore:.5},pike:{del:1,tri:.8,pec:.3,abs:.3},bulgare:{quad:1,glu:1,ham:.3},splitsquat:{quad:1,glu:.8},
+nordic:{ham:1,glu:.6,back:.3},molletjambe:{calf:1},hollow:{abs:1,hip:.6},lsit:{abs:1,hip:.9,tri:.7,del:.4,quad:.5},rollout:{abs:1,lat:.7,del:.5,tri:.4},
+archhold:{back:1,glu:.8,ham:.5,del:.4},handstand:{del:1,tri:.8,abs:.5,fore:.4},crow:{abs:.8,tri:.7,del:.7,fore:.6,pec:.4},
+tuckpl:{del:1,abs:.8,tri:.7,fore:.6,pec:.4},pistol:{quad:1,glu:1,abs:.4,hip:.5}};
+/* Lots 3 et 4 : mobilité, yoga, Pilates (muscle étiré ou qui travaille ; add = adducteurs, obl = obliques) */
+Object.assign(MU,{bras:{del:.8},chatvache:{back:.8,abs:.5},wgs:{hip:.9,ham:.7,glu:.5,del:.3},squatp:{quad:.5,glu:.7,add:.5,back:.3},fente:{quad:1,glu:.8,hip:.4},
+jacks:{calf:.8,del:.6,quad:.4},rotthor:{back:.6,del:.5,obl:.5},quads:{quad:1,hip:.5},ischios:{ham:1,calf:.4},pigeon:{glu:1,hip:.6},pecmur:{pec:1,del:.5,bi:.3},
+enfant:{back:.8,lat:.6,glu:.3},mollets:{calf:1},n9090:{glu:1,hip:.5},fentebasse:{hip:1,quad:.5},cossack:{add:1,quad:.6,glu:.5},papillon:{add:1},
+disloc:{del:1,pec:.6},wallslide:{del:.8,lat:.5},needle:{del:.7,back:.6,lat:.4},genoumur:{calf:1},releves:{calf:1},balav:{ham:.7,hip:.7},balat:{add:.7,glu:.6},
+genouxpoit:{glu:.8,back:.5},torsion:{back:.7,glu:.5,pec:.4},sphinx:{abs:.6,back:.5},pont:{glu:1,ham:.6},pontune:{glu:1,ham:.7},poignets:{fore:1},flech:{fore:1},
+extens:{fore:1},bascule:{fore:.9,tri:.4},grdorsal:{lat:1,del:.4},ohsbaton:{del:.7,quad:.7,glu:.6,back:.4},goodmorning:{ham:1,glu:.7,back:.6},pince:{ham:1,back:.6},
+colonne:{back:.9,ham:.6},chien:{ham:1,calf:.8,del:.5},lezard:{hip:1,glu:.6,add:.5},
+montagne:{abs:.3,glu:.3},braslev:{del:.6,lat:.5},pincedeb:{ham:1,back:.5},demipince:{ham:.8,back:.8},chaturanga:{tri:1,pec:.8,abs:.7},chienhaut:{abs:.6,pec:.6,hip:.6},
+retour:{ham:.7,del:.4},guerrier2:{quad:1,add:.5,del:.5},triangle:{ham:.8,obl:.7,add:.5},mur:{ham:.6},papall:{add:.8},chaise:{quad:1,glu:.7,del:.4},
+guerrier1:{quad:.9,hip:.7,del:.5},guerrier3:{ham:.9,glu:.9,back:.7},arbre:{glu:.6,calf:.5,add:.4},planche:{abs:1,del:.6,tri:.4},planchelat:{obl:1,abs:.6,del:.5},
+bateau:{abs:1,hip:.8},fig4:{glu:1},hundred:{abs:1,hip:.5},rollup:{abs:1},crisscross:{abs:1,obl:.8},cerclejambe:{hip:.8,abs:.6},balle:{abs:.8,back:.4},
+unejambe:{abs:1,hip:.5},deuxjambes:{abs:1},ciseaux:{abs:1,ham:.6},descente:{abs:1,hip:.7},cygne:{back:1,glu:.6},nage:{back:1,glu:.8,del:.4},
+spinetwist:{obl:1,back:.5},scie:{ham:.8,obl:.8,back:.5},coquillage:{glu:1},cotehb:{glu:.9,add:.5},cercote:{glu:.9},coteav:{glu:.8,hip:.6}});
+/* poignets : doigts tournés vers les genoux */
+for(const id of ['flech','extens']){const M0=M1.find(m=>m.id===id);M4.push({...M0,base:{...M0.base,hn1:-90,hn2:-90}})}
 /* PRIMAL · animations : interface (bouton ▶ dans les listes, fenêtre animée, animation en direct pendant la séance) */
-const MOVES=[...M1,...M2,...M3];
+/* nouveau dessin (modif 9) : mouvements refaits dans m4-barre.js (M4) et muscles par mouvement (MU) */
+const MOVES=[...M1,...M2,...M3].map(m=>M4.find(x=>x.id===m.id)||m).map(m=>m.mu===undefined&&MU[m.id]?{...m,mu:MU[m.id]}:m);
 const ANC=['mob','cali'];
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’`]/g,"'").replace(/\s+/g,' ').trim();
 const MAP={};for(const m of MOVES)for(const a of [m.n,...(m.al||[])])MAP[norm(a)]=m;
 /* « Traction : Scapular pulls » (étape d'une progression) : on anime l'étape seulement si elle est connue */
 function find(name){const n=norm(name);if(!n)return null;const i=n.indexOf(' : ');return i>0?(MAP[n.slice(i+3)]||null):(MAP[n]||null)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const VB={},TL={};const vbOf=M=>VB[M.id]||(VB[M.id]=bbox(M)),tlOf=M=>TL[M.id]||(TL[M.id]=timeline(M));
-const onFloor=M=>M.anchor==='floor'||!!M.anchor.floor||[].concat(M.prop||[]).some(R=>/wall|box|post|pbars/.test(R.type));
+const VB={},TL={};const vbOf=M=>VB[M.id]||(VB[M.id]=bbox2(M)),tlOf=M=>TL[M.id]||(TL[M.id]=timeline2(M));
+const onFloor=M=>M.anchor==='floor'||!!M.anchor.floor||[].concat(M.prop||[]).some(R=>/wall|box|post|pbars|ground/.test(R.type));
 function svgOf(M,cls){const v=vbOf(M);return `<svg class="${cls||''}" viewBox="${v.join(' ')}" role="img" aria-label="${esc('Animation : '+M.n)}">${onFloor(M)?`<line x1="${v[0]}" x2="${v[0]+v[2]}" y1="${PA.GROUND}" y2="${PA.GROUND}" stroke="#3a3a3f" stroke-width="2"/>`:''}<g></g></svg>`}
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 /* lecteurs actifs, une seule boucle d'affichage (~30 images/s) */
@@ -2337,9 +2698,9 @@ function loop(ts){raf=0;if(ts-lastF>=33||!lastF){lastF=ts;const now=performance.
 for(const p of P){if(!p.svg.isConnected){P.delete(p);continue}if(document.hidden)continue;
 if(!p.paused){p.t+=(now-(p.last||now))/1000*p.sp}p.last=now;paint(p)}}
 if(P.size&&!raf)raf=requestAnimationFrame(loop)}
-function paint(p){const r=poseAt(p.M,p.tl,p.t);p.g.innerHTML=draw(p.M,r.p);if(p.cue&&r.c&&r.c!==p.lc){p.lc=r.c;p.cue.textContent=r.c}}
+function paint(p){const r=poseAt2(p.M,p.tl,p.t);p.g.innerHTML=draw2(p.M,r.p);if(p.cue&&r.c&&r.c!==p.lc){p.lc=r.c;p.cue.textContent=r.c}}
 function play(svg,M,cue,o={}){const p={svg,g:svg.querySelector('g'),M,tl:tlOf(M),t:o.t||0,sp:1,paused:!!o.paused,cue,lc:''};
-if(o.still){const k=M.k[Math.min(1,M.k.length-1)],s=p.tl.seg[Math.min(1,M.k.length-1)];p.t=s.t0+s.d+.01}
+if(o.still){let s=p.tl.seg[Math.min(1,M.k.length-1)];for(const g of p.tl.seg)if(g.h>s.h)s=g;p.t=s.t0+s.d+.01}
 P.add(p);paint(p);if(!raf)raf=requestAnimationFrame(loop);return p}
 /* bouton ▶ à côté d'un mouvement */
 function btn(name,cat){if(cat&&!ANC.includes(cat))return '';const M=find(name);if(!M)return '';
