@@ -3924,7 +3924,7 @@ function openEditor(w,preset){
  const CFTPL=cfW?`<div class="hd ar" data-ark="CrossFit"><h2>${isNew?'Nouveau WOD':'Modifier le WOD'}</h2><div class="small">Choisis le format, ajoute tes mouvements, c’est prêt.</div><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
   <button type="button" id="ePasteBtn" class="eBig">📋 Coller un WOD depuis mes notes</button>
   <div id="ePaste" hidden><label for="e_pt">Ton WOD, tel qu’il est dans tes notes</label><textarea id="e_pt" style="min-height:150px" placeholder="Fran\n21-15-9 for time\nThrusters 43 kg\nPull-ups"></textarea>
-  <div class="row" style="margin-top:8px"><button type="button" class="grow" id="ePclip">📋 Coller le presse-papiers</button><button type="button" class="pri grow" id="ePfill">Remplir le WOD</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="grow" id="ePclip">📋 Coller le presse-papiers</button><button type="button" class="pri grow" id="ePfill">Remplir le WOD</button></div>${typeof window.__primalPhoto==='function'?'<div class="row" style="margin-top:8px"><button type="button" class="grow" data-iphoto="camera" data-ipt="e_pt">📷 Photo du tableau</button><button type="button" class="grow" data-iphoto="galerie" data-ipt="e_pt">🖼 Photo de la galerie</button></div>':''}
   <p class="small mute">L’appli trouve le format, les tours, le time cap, le schéma de reps (21-15-9…), les mouvements, les charges (lb converties en kg), les parties A / B et même plusieurs WOD d’un coup (Lundi, Mardi…). Vérifie ensuite et touche « Enregistrer ».</p></div><p class="small" id="ePMsg"></p>
   <label for="e_name">Nom du WOD</label><input id="e_name" value="${esc(d.name)}" placeholder="ex : WOD du lundi">
   <input type="hidden" id="e_cat" value="${esc(d.cat)}">
@@ -3960,7 +3960,7 @@ function openEditor(w,preset){
  openSheet(cfW?CFTPL:`<div class="hd${d.cat==='muscu'||d.cat==='course'?' ar':''}" data-ark="${d.cat==='course'?'Cardio':'Muscu'}"><h2>${isNew?(d.cat==='crossfit'?(isRenfoEd?'Nouvelle séance renfo':'Nouveau WOD'):d.mgrp==='Finishers'?'Nouveau finisher':'Nouvelle séance'):'Modifier'}</h2><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
   ${cfW?`<button type="button" id="ePasteBtn" style="width:100%;margin-top:4px">📋 Coller un WOD depuis mes notes</button>
   <div id="ePaste" hidden><label for="e_pt">Ton WOD, tel qu’il est dans tes notes</label><textarea id="e_pt" style="min-height:150px" placeholder="Fran\n21-15-9 for time\nThrusters 43 kg\nPull-ups"></textarea>
-  <div class="row" style="margin-top:8px"><button type="button" class="grow" id="ePclip">📋 Coller le presse-papiers</button><button type="button" class="pri grow" id="ePfill">Remplir le WOD</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="grow" id="ePclip">📋 Coller le presse-papiers</button><button type="button" class="pri grow" id="ePfill">Remplir le WOD</button></div>${typeof window.__primalPhoto==='function'?'<div class="row" style="margin-top:8px"><button type="button" class="grow" data-iphoto="camera" data-ipt="e_pt">📷 Photo du tableau</button><button type="button" class="grow" data-iphoto="galerie" data-ipt="e_pt">🖼 Photo de la galerie</button></div>':''}
   <p class="small mute">L’appli trouve le format (For Time, AMRAP, EMOM, Tabata), les tours, le time cap, le schéma de reps (21-15-9…), les mouvements et les charges (lb converties en kg). Vérifie ensuite et touche « Enregistrer ».</p></div><p class="small" id="ePMsg"></p>`:''}
   <label for="e_name">Nom</label><input id="e_name" value="${esc(d.name)}" placeholder="ex : Fractionné du mardi">
   <input type="hidden" id="e_cat" value="${esc(d.cat)}">
@@ -4065,7 +4065,8 @@ const TT=[
  {k:'tabata',l:'Tabata',f:[['work','Travail (s)',20],['off','Repos (s)',10],['rounds','Rounds',8]]},
  {k:'deathby',l:'Death by',f:[['every','Toutes les (s)',60],['inc','Reps en plus à chaque minute',1],['rounds','Minutes max',30]]},
  {k:'echelle',l:'Échelle',f:[['dur','Durée (min)',12],['inc','Reps en plus à chaque palier',1]]},
- {k:'chain',l:'Enchaînement',f:[]}
+ {k:'chain',l:'Enchaînement',f:[]},
+ {k:'gpsfr',l:'Fractionné GPS',f:[]}
 ];
 let tSel='chrono';const tVals={};
 for(const t of TT)for(const [k,,v] of t.f)tVals[t.k+'.'+k]=v;
@@ -4150,6 +4151,7 @@ function renderTimers(){
  const t=TT.find(x=>x.k===tSel);
  if(tSel==='gain'){$('#tForm').innerHTML=renderGain();return}
  if(tSel==='chain'){$('#tForm').innerHTML=renderChain();return}
+ if(tSel==='gpsfr'){$('#tForm').innerHTML=frForm();return}   /* 18/12 (modif 23c) : fractionné au GPS */
  $('#tForm').innerHTML=`<h2>${t.l}</h2>${t.f.length?`<div class="tfl">${t.f.map(([k,l])=>`<div class="tfr"><label for="t_${k}">${l}</label><div class="stp"><button type="button" data-st="-1" data-for="${k}" aria-label="${l} : moins">−</button><input id="t_${k}" data-k="${k}" type="number" inputmode="numeric" min="0" value="${tVals[t.k+'.'+k]}"><button type="button" data-st="1" data-for="${k}" aria-label="${l} : plus">+</button></div></div>`).join('')}</div>`:'<p class="mute">Compte à partir de zéro, sans limite.</p>'}
   ${t.f.length?`<p class="ttot" id="tTot">${tTotal()}</p>`:''}
   <div class="row" style="margin-top:14px"><button class="pri grow" id="tGo" style="min-height:56px;font-size:20px">Démarrer</button></div>
@@ -4564,7 +4566,7 @@ function finish(why){
   if(w.type==='sets'&&why==='done')for(const x of w.moves){if(x.wu||String(x.r).trim()!=='1'||!x.kg)continue;const rc=recFor(x.rec||x.n);if(rc&&x.kg>rc.kg){prs.push(`Nouveau max ${rc.n} : ${String(x.kg).replace('.',',')} kg`);rc.kg=x.kg;rc.d=Date.now()}}
   if(typeof lastPRx!=='undefined'&&lastPRx){prs.push(...lastPRx);lastPRx=null}lastPR=prs;if(prs.length)setTimeout(()=>say(prs.length>1?'Nouveaux records !':'Nouveau record !'),300);
   S.hist.unshift({id:uid(),d:Date.now(),wid:w.id,name:w.name,...(w.pw?{mp:w.pw.id+'@'+(w.pk||0),pl:PLt(w.pi),pn:w.pw.name}:{}),cat:catOf(w),lv,pr:prs.length>0,score:$('#rScore').value.trim()||score,val,unit,dur:Math.round(t),rpe,feel:Object.values(feel).some(Boolean)?{...feel,zone:($('#rZone')&&$('#rZone').value.trim())||undefined}:undefined,splits:R.splits.slice(0,40),
-  moves:w.moves.filter(x=>x.kg&&!x.wu).map(x=>({n:x.n,kg:x.kg})),sets:logged?logged.map(({n,reps,kg})=>({n,reps,kg})):undefined,vest:w.vest&&w.vest.on?w.vest.kg:null,note:$('#rNote').value.trim(),rp:repsOf(w,k,why,logged,rr?num(rr.value,0):0,dbN,slN)||undefined,cm:cmOf(w,k,why,dbN,slN)||undefined});
+  moves:w.moves.filter(x=>x.kg&&!x.wu).map(x=>({n:x.n,kg:x.kg})),sets:logged?logged.map(({n,reps,kg})=>({n,reps,kg})):undefined,vest:w.vest&&w.vest.on?w.vest.kg:null,note:$('#rNote').value.trim(),rp:repsOf(w,k,why,logged,rr?num(rr.value,0):0,dbN,slN)||undefined,cm:cmOf(w,k,why,dbN,slN)||undefined,fc:fcSum()});
   {const tn=trophyCheck();if(tn.length){lastPR=[...(lastPR||[]),...tn];setTimeout(()=>say(tn.length>1?'Nouveaux trophées !':'Nouveau trophée !'),1200)}}
   const base=w.type==='sets'&&why==='done'&&(rpe||getW(w.id)?.moves.some(x=>x.inc))?getW(w.id):null;if(base)for(const bx of base.moves){if(bx.inc){if(rpe!==10)bx.kg=r25((bx.kg||0)+bx.inc);continue}if(rpe<=7){if(bx.pct)bx.nextP=Math.min(100,bx.pct+2.5);else if(bx.kg)bx.next=r25(bx.kg+2.5)}else{delete bx.next;delete bx.nextP}}
   const fin=w.finId&&why==='done'?getW(w.finId):null;save();stopRun();if(partNext(w))return;if(fin){const f=finRun(fin,w.finLv);startRun(f);say(f.type==='run'?'Place au cardio':'Place au finisher')}else show('hist')};
@@ -4828,6 +4830,7 @@ function pfRegHtml(){const r=rpCfg(),apk=!!window.__primalRappels,DN=['Lun','Mar
  <label for="rpH">Heure</label><input id="rpH" type="time" value="${esc(r.h)}" style="max-width:160px"><p class="small mute" id="rpMsg" style="margin:6px 0 0"></p></div>
  <div class="card" data-pg="reg" id="sauvBox"><h2>Sauvegarde automatique</h2>${svBody()}</div>
  ${batHtml()}
+ ${fcBoxHtml()}${hcBoxHtml()}
  <div class="card" data-pg="reg" id="wipeBox"><h2>Mes données</h2><p class="small mute" style="margin:4px 0 8px">Pour tout exporter : « Sauvegarde complète » ci-dessus. Pour repartir de zéro :</p><button class="danger" data-wipe="1" style="width:100%">🗑 Tout effacer…</button></div>`}
 /* 16/12 (modif 23a, partie 3) : aide « Écran éteint et batterie » (Profil › Réglages). Les boutons ouvrent les réglages Android par la coque (message reglages). */
 function batHtml(){const apk=typeof window.__primalReglages==='function';
@@ -5858,7 +5861,7 @@ function openImport(pc){const lab=pc==='cali'?'gym au poids du corps':pc==='cros
  openSheet(`<div class="hd ar" data-ark="Coller"><div><h2>${pc==='crossfit'?'Coller mes séances':'Coller mon programme'}</h2><div class="small mute">Depuis tes notes, en vrac : l’appli le remet au propre.</div></div><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
   <label for="impT">Ton programme de ${lab}</label>
   <textarea id="impT" style="min-height:200px" placeholder="Lundi – Pecs\nDéveloppé couché 4x8 80kg\nDéveloppé incliné haltères 3x10 30kg repos 90s\nDips 3 x max\n\nMercredi – Dos\nTractions 4x6\nRowing barre 4x8 70 kg">${esc(IMP&&IMP.txt||'')}</textarea>
-  <div class="row" style="margin-top:8px"><button class="grow" data-a="ipaste">📋 Coller le presse-papiers</button><button class="grow" data-a="iex">✏️ Voir un exemple</button></div>
+  <div class="row" style="margin-top:8px"><button class="grow" data-a="ipaste">📋 Coller le presse-papiers</button><button class="grow" data-a="iex">✏️ Voir un exemple</button></div>${typeof window.__primalPhoto==='function'?'<div class="row" style="margin-top:8px"><button class="grow" data-iphoto="camera">📷 Photo du tableau</button><button class="grow" data-iphoto="galerie">🖼 Photo de la galerie</button></div><p class="small" id="impPh" role="status" style="margin:6px 0 0"></p>':''}
   <ol class="impsteps small"><li><b>Colle</b> tes notes en vrac (ou tape-les).</li><li>Touche <b>Mettre au propre</b> : l’appli trouve les séances, les exercices, les séries, les reps et les charges.</li><li><b>Vérifie</b>, renomme si besoin, puis ajoute à tes séances.</li></ol>
   <p class="small mute">Astuce : un titre par séance (ex. « Lundi – Pecs » ou « Séance A »), un exercice par ligne avec séries × reps, et la charge si tu l’as. Les noms de jours créent aussi ton programme de la semaine.</p>
   <div class="row"><button class="pri grow" data-a="iparse" style="min-height:52px">Mettre au propre</button></div>
@@ -6792,13 +6795,13 @@ let rShowN=30;const rSecMore={};
 function rSecOf(r,A){if(RSID[r.id])return RSID[r.id];const p=r.pts&&r.pts[0];if(!p)return RSOTH;let best=null,bd=25;for(const x of A){const s=RSID[x.id];if(!s||!x.pts||!x.pts[0])continue;const d=hav(p,x.pts[0]);if(d<bd){bd=d;best=s}}return best||RSOTH}
 function rDistRef(){const r=rzRefPt();if(r)return r;if(S.rhome)return {n:S.rhome.n||'ton domicile',lat:S.rhome.lat,lon:S.rhome.lon};if(rzGps)return {n:'ta position',lat:rzGps.lat,lon:rzGps.lon};return null}
 function rCardS(r,ref){const df=rDiff(r),done=(S.rlog||[]).filter(x=>x.rid===r.id).length,d=ref?rzDist(r,ref):null;
- return `<button class="rcs${rSelMode&&rPick.has(r.id)?' rpicked':''}${r.fav?' rfv':''}${done?' rdn':''}" data-rid="${esc(r.id)}">${rSelMode?`<span class="rck" aria-hidden="true">${rPick.has(r.id)?'✓':''}</span>`:''}<b>${r.fav?'<span class="rfav" aria-label="Favori">⭐</span>':''}${esc(r.name)}${r.src==='osm'?'':`<em class="rtag">${r.src==='gpx'?'GPX':r.src==='trace'?'Suis-moi':'Perso'}</em>`}</b>${done?`<i class="rdone" title="Faite ${done} fois" aria-label="Faite ${done} fois">✓${done>1?' '+done:''}</i>`:''}<small>${esc(rMeta(r))}${rModeTx(r)?" · "+esc(rModeTx(r)):""} · <span style="color:${df[1]};font-weight:700">● ${df[0]}</span>${d!=null?` · 📍 ${km1(d)} km`:''}</small></button>`}
+ return `<button class="rcs${rSelMode&&rPick.has(r.id)?' rpicked':''}${r.fav?' rfv':''}${done?' rdn':''}" data-rid="${esc(r.id)}">${rSelMode?`<span class="rck" aria-hidden="true">${rPick.has(r.id)?'✓':''}</span>`:''}<b>${r.fav?'<span class="rfav" aria-label="Favori">⭐</span>':''}${esc(r.name)}${r.src==='osm'?'':`<em class="rtag">${r.src==='gpx'?'GPX':r.src==='trace'?'Suis-moi':r.src==='boucle'?'Boucle':r.src==='parcours'?'Parcours':'Perso'}</em>`}</b>${done?`<i class="rdone" title="Faite ${done} fois" aria-label="Faite ${done} fois">✓${done>1?' '+done:''}</i>`:''}<small>${esc(rMeta(r))}${rModeTx(r)?" · "+esc(rModeTx(r)):""} · <span style="color:${df[1]};font-weight:700">● ${df[0]}</span>${d!=null?` · 📍 ${km1(d)} km`:''}</small></button>`}
 function rListHtml(){const A=rArr(),regs=RREGS.filter(g=>A.some(r=>r.reg===g));if(rReg!=='Toutes'&&!regs.includes(rReg))rReg='Toutes';
  const ref=rDistRef(),zr=rzRefPt(),np=nextPlan(),any=rzOn()||rReg!=='Toutes'||RZP.lake||RZP.hut,
   L=rzFilter(A.filter(r=>(rReg==='Toutes'||r.reg===rReg)&&(!RZP.lake||rIsLake(r))&&(!RZP.hut||rIsHut(r))).slice().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.addedAt||0)-(a.addedAt||0)));
  rzLastN=L.length;
  const top=`${rrBanner()}${np?`<div class="card" style="border-color:var(--red)"><div class="small mute">Prochaine rando</div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:2px"><div><b style="font-size:18px">${esc(np.name)}</b><div class="small" style="color:var(--redi);font-weight:600;text-transform:capitalize">${esc(dFr(np.plan))}</div></div></div><button class="pri rgo" data-rgo="${esc(np.id)}" style="width:100%;margin-top:10px">${S.rrun&&S.rrun.rid===np.id?'▶ Reprendre la rando':'▶ Lancer la rando'}</button></div>`:''}
- ${S.rrun?'':`<button class="pri" data-rfree style="width:100%;min-height:52px;margin-bottom:8px;font-weight:800">🔴 Suis-moi · enregistrer une nouvelle rando</button>`}<div class="row" style="margin-bottom:8px"><label class="btn grow pri" style="display:grid;place-items:center;min-height:48px;border-radius:12px;cursor:pointer;font-weight:700">Importer GPX<input type="file" id="rGpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></label><button class="grow" data-rosm style="min-height:48px">🔍 Autour de moi</button></div>${rzOffBtnHtml()}
+ ${S.rrun?'':`<button class="pri" data-rfree style="width:100%;min-height:52px;margin-bottom:8px;font-weight:800">🔴 Suis-moi · enregistrer une nouvelle rando</button>`}<div class="row" style="margin-bottom:8px"><label class="btn grow pri" style="display:grid;place-items:center;min-height:48px;border-radius:12px;cursor:pointer;font-weight:700">Importer GPX<input type="file" id="rGpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></label><button class="grow" data-rosm style="min-height:48px">🔍 Autour de moi</button></div><div class="row" style="margin-bottom:8px"><button class="grow" data-rloop style="min-height:48px">🔁 Boucle autour de moi</button><button class="grow" data-rdraw style="min-height:48px">✏️ Créer un parcours</button></div>${rzOffBtnHtml()}
  ${rzPanel2(regs)}`;
  if(!A.length)return top+`<div class="empty">Aucune rando pour l’instant. Importe un GPX ou enregistre-la avec Suis-moi.<br><button data-rdemo style="margin-top:12px">Voir un exemple</button></div>`;
  if(!L.length)return top+`<div class="empty">Aucune rando avec ces critères : élargis le rayon ou retire un filtre.</div>`;
@@ -6840,7 +6843,7 @@ function rListHtml0(){const regs=RREGS.filter(g=>rArr().some(r=>r.reg===g));if(r
  return `${rrBanner()}${np?`<div class="card" style="border-color:var(--red)"><div class="small mute">Prochaine rando</div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:2px"><div><b style="font-size:18px">${esc(np.name)}</b><div class="small" style="color:var(--redi);font-weight:600;text-transform:capitalize">${esc(dFr(np.plan))}</div></div></div><button class="pri rgo" data-rgo="${esc(np.id)}" style="width:100%;margin-top:10px">${S.rrun&&S.rrun.rid===np.id?'▶ Reprendre la rando':'▶ Lancer la rando'}</button></div>`:''}
  ${S.rrun?'':`<button class="pri" data-rfree style="width:100%;min-height:52px;margin-bottom:8px;font-weight:800">🔴 Suis-moi · enregistrer une nouvelle rando</button>`}<div class="row" style="margin-bottom:8px"><label class="btn grow pri" style="display:grid;place-items:center;min-height:48px;border-radius:12px;cursor:pointer;font-weight:700">Importer GPX<input type="file" id="rGpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></label><button class="grow" data-rosm style="min-height:48px">🔍 Autour de moi</button></div>${rzOffBtnHtml()}
  ${regs.length>1?`<div class="chips rregs" style="margin:0 0 10px">${['Toutes',...regs].map(g=>`<button data-rreg="${esc(g)}" aria-pressed="${rReg===g}">${esc(RFLAG[g]||g)} <span class="mute">${g==='Toutes'?rArr().length:rArr().filter(r=>r.reg===g).length}</span></button>`).join('')}</div>`:''}${rzPanel()}
- ${L.length?`<div class="row" style="justify-content:space-between;margin:0 0 8px"><span class="small mute">${L.length} rando${L.length>1?'s':''}</span>${rSelMode?`<span class="row" style="gap:6px"><button class="ghost small" data-rsall>Tout</button><button class="small danger" data-rsdel ${rPick.size?'':'disabled'}>Supprimer (${rPick.size})</button><button class="ghost small" data-rsel>Annuler</button></span>`:'<button class="ghost small" data-rsel>Sélectionner</button>'}</div>`:''}${L.length?(rReg==='Toutes'&&regs.length>1&&!rzRefPt()?regs.map(g=>[g,L.filter(r=>r.reg===g)]):[[null,L]]).filter(x=>x[1].length).map(([g,LL])=>(g?`<h3 class="rgh">${esc(RFLAG[g])} <span class="mute">· ${LL.length}</span></h3>`:'')+LL.map(r=>{const df=rDiff(r),done=S.rlog.filter(x=>x.rid===r.id).length;return `<button class="card wod${rSelMode&&rPick.has(r.id)?' rpicked':''}" data-rid="${esc(r.id)}">${rSelMode?`<span class="rck" aria-hidden="true">${rPick.has(r.id)?'✓':''}</span>`:''}<h3>${r.fav?'⭐ ':''}${esc(r.name)}<span class="tag">${r.src==='osm'?'OSM':r.src==='gpx'?'GPX':r.src==='trace'?'Suis-moi':'Perso'}</span></h3><div class="meta">${esc(rMeta(r))}</div><div class="mv"><span style="color:${df[1]};font-weight:700">● ${df[0]}</span>${rModeTx(r)?' · '+rModeTx(r):''}${r.plan?` · prévue le ${esc(new Date(r.plan+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}`:''}${done?` · faite ${done} fois`:''}${rzDistTag(r)}</div></button>`}).join('')).join(''):`<div class="empty">${rzOn()?'Aucune rando avec ces critères : élargis le rayon ou retire un filtre.':'Aucune rando pour l’instant. Importe un GPX ou enregistre-la avec Suis-moi.<br><button data-rdemo style="margin-top:12px">Voir un exemple</button>'}</div>`}`}
+ ${L.length?`<div class="row" style="justify-content:space-between;margin:0 0 8px"><span class="small mute">${L.length} rando${L.length>1?'s':''}</span>${rSelMode?`<span class="row" style="gap:6px"><button class="ghost small" data-rsall>Tout</button><button class="small danger" data-rsdel ${rPick.size?'':'disabled'}>Supprimer (${rPick.size})</button><button class="ghost small" data-rsel>Annuler</button></span>`:'<button class="ghost small" data-rsel>Sélectionner</button>'}</div>`:''}${L.length?(rReg==='Toutes'&&regs.length>1&&!rzRefPt()?regs.map(g=>[g,L.filter(r=>r.reg===g)]):[[null,L]]).filter(x=>x[1].length).map(([g,LL])=>(g?`<h3 class="rgh">${esc(RFLAG[g])} <span class="mute">· ${LL.length}</span></h3>`:'')+LL.map(r=>{const df=rDiff(r),done=S.rlog.filter(x=>x.rid===r.id).length;return `<button class="card wod${rSelMode&&rPick.has(r.id)?' rpicked':''}" data-rid="${esc(r.id)}">${rSelMode?`<span class="rck" aria-hidden="true">${rPick.has(r.id)?'✓':''}</span>`:''}<h3>${r.fav?'⭐ ':''}${esc(r.name)}<span class="tag">${r.src==='osm'?'OSM':r.src==='gpx'?'GPX':r.src==='trace'?'Suis-moi':r.src==='boucle'?'Boucle':r.src==='parcours'?'Parcours':'Perso'}</span></h3><div class="meta">${esc(rMeta(r))}</div><div class="mv"><span style="color:${df[1]};font-weight:700">● ${df[0]}</span>${rModeTx(r)?' · '+rModeTx(r):''}${r.plan?` · prévue le ${esc(new Date(r.plan+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}`:''}${done?` · faite ${done} fois`:''}${rzDistTag(r)}</div></button>`}).join('')).join(''):`<div class="empty">${rzOn()?'Aucune rando avec ces critères : élargis le rayon ou retire un filtre.':'Aucune rando pour l’instant. Importe un GPX ou enregistre-la avec Suis-moi.<br><button data-rdemo style="margin-top:12px">Voir un exemple</button>'}</div>`}`}
 function rForm(r){r=r||{};return `<label for="rfN">Nom</label><input id="rfN" value="${esc(r.name||'')}" placeholder="ex : Tour du Salève">
  <label for="rfU">Lien vers la fiche (option)</label><input id="rfU" type="url" value="${esc(r.url||'')}" placeholder="https://www.visorando.com/randonnee-…">
  <div class="grid3"><div><label for="rfD">Distance</label><div class="kg"><input id="rfD" type="number" inputmode="decimal" step="0.1" value="${r.dist!=null?Math.round(r.dist*10)/10:''}"><span>km</span></div></div><div><label for="rfP">D+</label><div class="kg"><input id="rfP" type="number" inputmode="numeric" value="${r.up??''}"><span>m</span></div></div><div><label for="rfM">D−</label><div class="kg"><input id="rfM" type="number" inputmode="numeric" value="${r.down??''}" placeholder="= D+"><span>m</span></div></div></div>
@@ -9993,6 +9996,411 @@ function rzCtx2(c,L){const mon=new Set(),sea=new Set(),yrs=new Set(),days=new Se
   ['goalK','🎯','Objectif km de l’année atteint',c=>c.gK?[c.gK[0]>=c.gK[1],Math.round(c.gK[0])+'/'+c.gK[1]+' km']:[false,'pas d’objectif']],
   ['goalU','🏁','Objectif D+ de l’année atteint',c=>c.gU?[c.gU[0]>=c.gU[1],Math.round(c.gU[0]).toLocaleString('fr-FR')+'/'+c.gU[1].toLocaleString('fr-FR')+' m']:[false,'pas d’objectif']]];
  for(const b of B)if(!RBADGE.some(x=>x[0]===b[0]))RBADGE.push(b)}
+
+/* ===== 18/12 (modif 23b) : fréquence cardiaque en direct (Bluetooth) et Health Connect en lecture ===== */
+/* Cardio : APK = la coque cherche et se relie à la montre ou la ceinture (window.__primalFc, réponses par window.__primalFcRep) ;
+   Chrome sur Android ou ordinateur = Web Bluetooth (navigator.bluetooth), relié à la main à chaque visite.
+   Appareil retenu : S.fcDev {id,n}. Pastille ❤️ sur le chrono (#rFc) et sur la rando en cours (#rrFc). Pendant une séance, moyenne
+   et maximum gardés dans l'historique (h.fc {moy,max}). Zones d'après S.fcmax (Calculs) si elle est notée. */
+document.head.insertAdjacentHTML('beforeend',`<style id="m23b">
+.fcp{display:inline-flex;align-items:center;gap:5px;font:800 15px/1 var(--bf,inherit);color:#ff6b6b;background:#2a1215;border:1px solid #5b2228;border-radius:999px;padding:4px 10px;margin-top:4px;white-space:nowrap}
+.fcp[data-old]{color:#888;background:#1c1c1f;border-color:#333}.fcp i{font-style:normal;font-size:12px;font-weight:700;padding:1px 6px;border-radius:999px;background:#ff6b6b22}
+.rrtop .fcp{margin-top:0}#run .rtop .fcp{display:inline-flex}
+.fcrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #26262b}.fcrow:last-child{border-bottom:0}
+.fcl button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;margin-top:6px}.fcl small{color:#888}
+.hcb{display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 4px}.hcb>div{flex:1;background:#3fb95055;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.hcb>div b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:9px;color:#aaa;white-space:nowrap}
+.hcd{display:flex;gap:3px;font-size:9px;color:#888}.hcd>span{flex:1;text-align:center}
+.hct{width:100%;border-collapse:collapse}.hct td{padding:6px 4px;border-bottom:1px solid #26262b}.hct td.n{text-align:right;white-space:nowrap}
+</style>`);
+const FC={on:false,bpm:null,t:0,nom:'',etat:'',list:{},auto:false,essai:0,pend:null,wb:null,rk:null,s:null,last:0};
+const fcNat=()=>typeof window.__primalFc==='function';
+const fcWeb=()=>!fcNat()&&!!(navigator.bluetooth&&typeof navigator.bluetooth.requestDevice==='function');
+const fcDev=()=>S.fcDev&&S.fcDev.id?S.fcDev:null;
+const FCZ=[[0,'Z1','#8b949e'],[.6,'Z2','#3fa9ff'],[.7,'Z3','#3fb950'],[.8,'Z4','#f0883e'],[.9,'Z5','#ff4d4d']];
+function fcZone(b){const m=+S.fcmax;if(!(m>100)||!b)return null;const p=b/m;let z=FCZ[0];for(const x of FCZ)if(p>=x[0])z=x;return z}
+function fcRunAct(){return !!(R&&R.phase!=='done'&&run.classList.contains('on'))||!!F}
+/* une mesure reçue : affichée, et comptée si une séance tourne (pas pendant le compte à rebours ni la pause) */
+function fcGot(b){b=Math.round(+b);if(!(b>0&&b<251))return;FC.bpm=b;FC.t=Date.now();FC.on=true;
+ if(R&&R!==FC.rk){FC.rk=R;FC.s={n:0,sum:0,max:0}}
+ if(R&&FC.rk===R&&R.phase!=='prep'&&R.phase!=='done'&&!R.paused){FC.s.n++;FC.s.sum+=b;FC.s.max=Math.max(FC.s.max,b)}
+ fcPaint()}
+/* le chrono ou la rando redessinent leur écran : la pastille est remise tout de suite */
+let fcMo=0;const fcSoon=()=>{if(fcMo)return;fcMo=setTimeout(()=>{fcMo=0;if(FC.on||FC.t)fcPaint()},30)};
+try{new MutationObserver(fcSoon).observe(run,{childList:true});new MutationObserver(fcSoon).observe(rrEl,{childList:true})}catch(e){}
+function fcSum(){return R&&FC.rk===R&&FC.s&&FC.s.n>=5?{moy:Math.round(FC.s.sum/FC.s.n),max:FC.s.max}:undefined}
+function fcPill(){const old=!FC.on||Date.now()-FC.t>8000,z=old?null:fcZone(FC.bpm);
+ return `${old?'❤️ --':'❤️ '+FC.bpm}${z?`<i style="color:${z[2]}">${z[1]}</i>`:''}`}
+function fcPaint(){const show=FC.on||FC.t>0;
+ const rn=run.classList.contains('on')&&run.querySelector('.rtop .rname');
+ if(rn){let p=document.getElementById('rFc');const done=R&&R.phase==='done'&&FC.rk===R&&FC.s&&FC.s.n>=5;
+  if(!show&&!done){if(p)p.remove()}else{if(!p){p=document.createElement('div');p.id='rFc';p.className='fcp';p.setAttribute('aria-label','Fréquence cardiaque');rn.appendChild(p)}
+   if(done){p.innerHTML=`❤️ moy. ${Math.round(FC.s.sum/FC.s.n)} · max ${FC.s.max}`;p.removeAttribute('data-old')}else{p.innerHTML=fcPill();p.toggleAttribute('data-old',!FC.on||Date.now()-FC.t>8000)}}}
+ const fn=frEl.classList.contains('on')&&frEl.querySelector('.frtop .rname');   /* fractionné GPS (modif 23c) */
+ if(fn){let p=document.getElementById('frFc');if(!show){if(p)p.remove()}else{if(!p){p=document.createElement('div');p.id='frFc';p.className='fcp';p.setAttribute('aria-label','Fréquence cardiaque');fn.appendChild(p)}p.innerHTML=fcPill();p.toggleAttribute('data-old',!FC.on||Date.now()-FC.t>8000)}}
+ const rt=rrEl.classList.contains('on')&&rrEl.querySelector('.rrtop');
+ if(rt){let p=document.getElementById('rrFc');if(!show){if(p)p.remove()}else{if(!p){p=document.createElement('span');p.id='rrFc';p.className='fcp';p.setAttribute('aria-label','Fréquence cardiaque');const g=document.getElementById('rrG');if(g)g.after(p);else rt.appendChild(p)}p.innerHTML=fcPill();p.toggleAttribute('data-old',!FC.on||Date.now()-FC.t>8000)}}}
+const FCET={recherche:'Recherche en cours… (garde la montre près du téléphone)','fin-recherche':'',connexion:'Connexion…',connecte:'✓ Relié',perdu:'Liaison perdue : nouvel essai toutes les 4 s…',deconnecte:'Déconnecté.','pas-fc':'Cet appareil ne donne pas de fréquence cardiaque.',refus:'Bluetooth non autorisé : autorise « Appareils à proximité » pour PRIMAL.','bt-off':'Le Bluetooth du téléphone est coupé.','sans-bt':'Pas de Bluetooth sur cet appareil.',erreur:'Erreur Bluetooth : réessaie.','sans-module':'Cet APK est trop ancien : installe le nouveau.'};
+window.__primalFcRep=function(n,d){d=d||{};
+ if(n==='appareil'){if(d.id){FC.list[d.id]={id:d.id,nom:d.nom||'',fc:!!d.fc,rssi:d.rssi};fcListDraw()}return}
+ if(n==='fc'){fcGot(d.bpm);return}
+ if(n!=='etat')return;FC.etat=d.etat||'';
+ if(d.etat==='connecte'){FC.on=true;FC.nom=d.nom||FC.nom;FC.essai=0;if(FC.pend){S.fcDev={id:FC.pend.id,n:FC.pend.n};FC.pend=null;save()}}
+ else if(['perdu','deconnecte','pas-fc','refus','bt-off','sans-bt','erreur','sans-module'].includes(d.etat)){FC.on=false;if(d.etat!=='perdu')FC.essai=0;if(d.etat==='pas-fc')FC.pend=null}
+ fcPaint();fcBoxDraw()};
+function fcConnect(id,n,doux){FC.essai=Date.now();FC.nom=n||'';if(fcNat())window.__primalFc({a:'connecter',id,nom:n||'',doux:!!doux})}
+function fcStop(){FC.auto=false;FC.on=false;FC.essai=0;if(fcNat())window.__primalFc({a:'deconnecter'});if(FC.wb){const d=FC.wb;FC.wb=null;try{d.gatt&&d.gatt.connected&&d.gatt.disconnect()}catch(e){}}FC.etat='deconnecte';fcPaint();fcBoxDraw()}
+/* Web Bluetooth (Chrome) : choix de l'appareil par le navigateur, reliaison automatique si la liaison se coupe pendant la visite */
+async function fcWebGo(){try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});FC.wb=dev;FC.nom=dev.name||'Cardio';
+  dev.addEventListener('gattserverdisconnected',()=>{FC.on=false;FC.etat='perdu';fcPaint();fcBoxDraw();if(FC.wb===dev)setTimeout(()=>fcWebCon(dev),3000)});await fcWebCon(dev)}
+ catch(e){FC.etat=e&&e.name==='NotFoundError'?'':'erreur';fcBoxDraw()}}
+async function fcWebCon(dev){if(FC.wb!==dev)return;FC.etat='connexion';fcBoxDraw();
+ try{const g=await dev.gatt.connect(),s=await g.getPrimaryService('heart_rate'),c=await s.getCharacteristic('heart_rate_measurement');
+  c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);fcGot(f&1?v.getUint16(1,true):v.getUint8(1))});await c.startNotifications();FC.on=true;FC.etat='connecte';fcPaint();fcBoxDraw()}
+ catch(e){FC.on=false;FC.etat='perdu';fcBoxDraw();if(FC.wb===dev)setTimeout(()=>fcWebCon(dev),5000)}}
+/* APK : l'appareil retenu est relié tout seul quand une séance ou une rando commence, et lâché 2 min après la fin (s'il a été relié ainsi) */
+let fcIdle=0;
+setInterval(()=>{if(!fcNat()||!fcDev())return;const act=fcRunAct()||!!S.rrun;
+ if(act){fcIdle=0;if(!FC.on&&FC.etat!=='perdu'&&(!FC.essai||Date.now()-FC.essai>30000)){FC.auto=true;fcConnect(fcDev().id,fcDev().n,true)}}
+ else if(FC.auto&&FC.on){if(!fcIdle)fcIdle=Date.now();else if(Date.now()-fcIdle>120000){fcIdle=0;fcStop()}}
+ if(FC.on&&Date.now()-FC.t>8000)fcPaint()},3000);
+/* Profil › Réglages : « Cardio en direct » */
+function fcBoxHtml(){return `<div class="card" data-pg="reg" id="fcBox"><h2>Cardio en direct</h2><div id="fcIn">${fcBoxIn()}</div></div>`}
+function fcBoxIn(){const d=fcDev(),et=FCET[FC.etat]||'';
+ const aide=`<p class="small mute" style="margin:4px 0 8px">Ta fréquence cardiaque s’affiche sur le chrono des séances et pendant la rando. <b>Montre Garmin</b> : active « Diffuser la fréquence cardiaque » (Broadcast Heart Rate) sur la montre. Une <b>ceinture cardio</b> Bluetooth marche aussi.${S.fcmax?'':' Note ta FC max dans Outils › Calculs pour voir tes zones.'}</p>`;
+ if(fcNat())return aide+`<div class="fcrow"><span>${d?`Appareil : <b>${esc(d.n||'sans nom')}</b>`:'Aucun appareil choisi.'}</span>${FC.on?`<b style="color:#ff6b6b">${fcPill()}</b>`:''}</div>
+  ${et?`<p class="small" id="fcEt" role="status" style="margin:6px 0">${esc(et)}</p>`:''}
+  <button data-fc="find" style="width:100%;margin-top:6px">🔍 ${d?'Chercher un autre appareil':'Chercher ma montre ou ma ceinture'}</button>
+  ${d?`<div class="row" style="margin-top:8px"><button class="grow" data-fc="${FC.on?'off':'on'}">${FC.on?'Déconnecter':'Relier maintenant'}</button><button class="grow ghost" data-fc="forget">Oublier</button></div>`:''}
+  <div class="fcl" id="fcList"></div><p class="small mute" style="margin:8px 0 0">L’appareil choisi est relié tout seul au début d’une séance ou d’une rando.</p>`;
+ if(fcWeb())return aide+`${FC.on||FC.wb?`<div class="fcrow"><span>Appareil : <b>${esc(FC.nom||'cardio')}</b></span>${FC.on?`<b style="color:#ff6b6b">${fcPill()}</b>`:''}</div>`:''}${et?`<p class="small" role="status" style="margin:6px 0">${esc(et)}</p>`:''}
+  <button data-fc="web" style="width:100%;margin-top:6px">🔗 ${FC.wb?'Choisir un autre appareil':'Relier ma montre ou ma ceinture'}</button>${FC.wb?'<button class="ghost" data-fc="off" style="width:100%;margin-top:8px">Déconnecter</button>':''}
+  <p class="small mute" style="margin:8px 0 0">Sur le site, la liaison est à refaire à chaque visite. Dans l’appli Android, elle se fait toute seule.</p>`;
+ return aide+`<p class="small mute" style="margin:0">Le Bluetooth n’est pas disponible ici. <b>Ça marche dans l’appli Android</b> (et dans Chrome sur Android).</p>`}
+function fcBoxDraw(){const b=document.getElementById('fcIn');if(b){b.innerHTML=fcBoxIn();fcListDraw()}}
+function fcListDraw(){const el=document.getElementById('fcList');if(!el)return;const L=Object.values(FC.list).sort((a,b)=>(b.fc-a.fc)||(b.rssi-a.rssi));
+ if(!L.length){el.innerHTML=FC.etat==='recherche'?'':FC.cherche?'<p class="small mute" style="margin:8px 0 0">Rien trouvé. Vérifie que la diffusion de la fréquence cardiaque est lancée sur la montre, puis cherche de nouveau.</p>':'';return}
+ const row=x=>`<button data-fcid="${esc(x.id)}" data-fcn="${esc(x.nom||'')}"><span>${x.fc?'❤️':'📶'} ${esc(x.nom||'Appareil sans nom')}</span><small>${x.fc?'cardio':'autre appareil'}</small></button>`;
+ const A=L.filter(x=>x.fc),B=L.filter(x=>!x.fc);
+ el.innerHTML=(A.length?`<div class="lab" style="margin-top:10px">Cardio trouvés</div>${A.map(row).join('')}`:'')+(B.length?`<details style="margin-top:10px"><summary class="small mute">Autres appareils Bluetooth (${B.length})</summary>${B.map(row).join('')}</details>`:'')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fc],[data-fcid]');if(!t||!t.closest('#fcBox'))return;
+ if(t.dataset.fcid){FC.pend={id:t.dataset.fcid,n:t.dataset.fcn||''};FC.auto=false;if(fcNat())window.__primalFc({a:'stop'});fcConnect(FC.pend.id,FC.pend.n,false);FC.etat='connexion';fcBoxDraw();return}
+ const k=t.dataset.fc;
+ if(k==='find'){FC.list={};FC.cherche=true;FC.etat='recherche';fcBoxDraw();window.__primalFc({a:'chercher',ms:12000})}
+ else if(k==='on'&&fcDev()){FC.auto=false;fcConnect(fcDev().id,fcDev().n,false);FC.etat='connexion';fcBoxDraw()}
+ else if(k==='off')fcStop();
+ else if(k==='forget'){fcStop();delete S.fcDev;save();FC.etat='';fcBoxDraw()}
+ else if(k==='web')fcWebGo()});
+
+/* Health Connect (APK) : lecture seule des pas, du sommeil, du poids et des activités (Garmin Connect ou une autre appli doit y écrire).
+   Gardé dans S.hc {at, pas:{AAAA-MM-JJ:n}, som:[{d,f}], poids:[{d,kg}], act:[{d,f,type,titre,app}]} : rien n'est envoyé. */
+const HCT={0:'Autre activité',2:'Badminton',4:'Baseball',5:'Basket',8:'Vélo',9:'Vélo d’intérieur',10:'Bootcamp',11:'Boxe',13:'Calisthenics',14:'Cricket',16:'Danse',25:'Elliptique',26:'Cours collectif',27:'Escrime',28:'Football américain',29:'Football australien',31:'Frisbee',32:'Golf',33:'Respiration',34:'Gymnastique',35:'Handball',36:'HIIT',37:'Randonnée',38:'Hockey sur glace',39:'Patinage',44:'Arts martiaux',46:'Pagaie',47:'Parapente',48:'Pilates',50:'Racquetball',51:'Escalade',52:'Roller hockey',53:'Aviron',54:'Rameur',55:'Rugby',56:'Course à pied',57:'Tapis de course',58:'Voile',59:'Plongée',60:'Patin / roller',61:'Ski',62:'Snowboard',63:'Raquettes',64:'Football',65:'Softball',66:'Squash',68:'Montée d’escaliers',69:'Simulateur d’escaliers',70:'Renforcement',71:'Étirements',72:'Surf',73:'Nage en eau libre',74:'Natation en piscine',75:'Tennis de table',76:'Tennis',78:'Volley',79:'Marche',80:'Water-polo',81:'Haltérophilie',82:'Fauteuil roulant',83:'Yoga'};
+const HCN={pas:'Pas',sommeil:'Sommeil',poids:'Poids',activites:'Activités'};
+let hcState={statut:null,aut:null,msg:'',busy:false};
+const hcApk=()=>typeof window.__primalSante==='function';
+function hcBoxHtml(){if(hcApk()&&hcState.statut==null)setTimeout(()=>hcAsk({a:'statut'}),0);return `<div class="card" data-pg="reg" id="hcBox"><h2>Health Connect</h2><div id="hcIn">${hcBoxIn()}</div></div>`}
+function hcBoxIn(){const h=S.hc;
+ if(!hcApk())return `<p class="small mute" style="margin:4px 0 0">Lis tes pas, ton sommeil, ton poids et tes activités (Garmin Connect…) depuis Health Connect. <b>Ça marche dans l’appli Android.</b></p>`;
+ const st=hcState.statut,aut=hcState.aut||[];
+ return `<p class="small mute" style="margin:4px 0 8px">Lis tes pas, ton sommeil, ton poids et tes activités enregistrés dans Health Connect (par Garmin Connect ou une autre appli). <b>Lecture seule</b> : PRIMAL n’écrit rien et n’envoie rien.</p>
+ ${st==='absent'?'<p class="small">Health Connect n’est pas disponible sur ce téléphone.</p>':st==='maj'?'<p class="small">Il faut d’abord installer ou mettre à jour Health Connect (Play Store).</p>':''}
+ ${st==='ok'?`<p class="small" style="margin:0 0 8px">Autorisé : ${aut.length?aut.map(k=>'<b>'+esc(HCN[k]||k)+'</b>').join(', '):'rien pour l’instant'}.</p>`:''}
+ ${hcState.msg?`<p class="small" role="status" style="margin:0 0 8px">${esc(hcState.msg)}</p>`:''}
+ ${st==='maj'?'<button data-hc="auth" style="width:100%">📲 Installer Health Connect</button>':st==='ok'?`<button data-hc="auth" style="width:100%"${hcState.busy?' disabled':''}>${aut.length<4?'🔓 Autoriser la lecture':'🔓 Revoir les autorisations'}</button>`:''}
+ ${st==='ok'&&aut.length?`<button data-hc="read" class="pri" style="width:100%;margin-top:8px"${hcState.busy?' disabled':''}>🔄 Lire mes données (14 jours)</button>`:''}
+ ${h&&h.at?`<button data-hc="see" style="width:100%;margin-top:8px">📊 Voir mes données <span class="small mute">(lues le ${new Date(h.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})})</span></button>`:''}`}
+function hcBoxDraw(){const b=document.getElementById('hcIn');if(b)b.innerHTML=hcBoxIn()}
+async function hcAsk(o){if(!hcApk())return null;if(o.a!=='statut'){hcState.busy=true;hcBoxDraw()}let r=null;try{r=await window.__primalSante(o)}catch(e){r={ok:false,msg:'Erreur'}}
+ hcState.busy=false;if(r){if(r.statut)hcState.statut=r.statut;if(Array.isArray(r.autorisees))hcState.aut=r.autorisees;if(r.data&&Array.isArray(r.data.autorisees))hcState.aut=r.data.autorisees;hcState.msg=r.ok===false?(r.msg||''):''}
+ hcBoxDraw();return r}
+function hcMerge(d){const h=S.hc&&typeof S.hc==='object'?S.hc:{};h.pas=h.pas||{};
+ if(d.pas)for(const [k,v] of Object.entries(d.pas))if(isFinite(v))h.pas[k]=Math.round(v);
+ const ks=Object.keys(h.pas).sort();ks.slice(0,Math.max(0,ks.length-120)).forEach(k=>delete h.pas[k]);
+ const mg=(a,b,key)=>{const m=new Map((a||[]).map(x=>[x[key],x]));(b||[]).forEach(x=>m.set(x[key],x));return [...m.values()].sort((x,y)=>y.d-x.d)};
+ if(Array.isArray(d.sommeil))h.som=mg(h.som,d.sommeil.map(x=>({d:+x.d,f:+x.f})),'d').slice(0,120);
+ if(Array.isArray(d.poids))h.poids=mg(h.poids,d.poids.map(x=>({d:+x.d,kg:Math.round(x.kg*10)/10})),'d').slice(0,200);
+ if(Array.isArray(d.activites))h.act=mg(h.act,d.activites.map(x=>({d:+x.d,f:+x.f,type:+x.type||0,titre:String(x.titre||'').slice(0,80),app:String(x.app||'')})),'d').slice(0,200);
+ h.at=Date.now();S.hc=h;save()}
+const hcApp=p=>/garmin/i.test(p)?'Garmin':/google.*fit/i.test(p)?'Google Fit':/samsung/i.test(p)?'Samsung Health':/fitbit/i.test(p)?'Fitbit':/strava/i.test(p)?'Strava':/polar/i.test(p)?'Polar':/suunto/i.test(p)?'Suunto':/withings/i.test(p)?'Withings':/zepp|huami/i.test(p)?'Zepp':p?p.split('.').slice(-1)[0]:'';
+const hcHm=ms=>{const m=Math.round(ms/6e4);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+function hcSheet(){const h=S.hc||{},jr=[],loc=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+ for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);jr.push(loc(d))}
+ const P=jr.map(k=>h.pas&&h.pas[k]!=null?h.pas[k]:null),mx=Math.max(1,...P.filter(x=>x!=null)),pv=P.filter(x=>x!=null);
+ const som=(h.som||[]).filter(x=>x.f-x.d>3600e3&&Date.now()-x.f<15*864e5),act=(h.act||[]).filter(x=>Date.now()-x.d<15*864e5),pd=(h.poids||[]);
+ const dj=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+ openSheet(`<div class="hd"><h2>Mes données Health Connect</h2><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
+ <p class="small mute">Lues le ${h.at?new Date(h.at).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'–'}. Lecture seule.</p>
+ <h3>👣 Pas</h3>${pv.length?`<div class="hcb">${P.map(v=>`<div style="height:${v==null?0:Math.max(2,v/mx*100)}%">${v!=null&&v===Math.max(...pv)?`<b>${v.toLocaleString('fr-FR')}</b>`:''}</div>`).join('')}</div><div class="hcd">${jr.map(k=>`<span>${+k.slice(8)}</span>`).join('')}</div>
+  <p class="small">Moyenne : <b>${Math.round(pv.reduce((a,b)=>a+b,0)/pv.length).toLocaleString('fr-FR')} pas</b> par jour · aujourd’hui : <b>${P[13]!=null?P[13].toLocaleString('fr-FR'):'–'}</b></p>`:'<p class="small mute">Aucun pas lu.</p>'}
+ <h3>😴 Sommeil</h3>${som.length?`<table class="hct">${som.slice(0,14).map(x=>`<tr><td>Nuit du ${new Date(x.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</td><td class="n">${new Date(x.d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} → ${new Date(x.f).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</td><td class="n"><b>${hcHm(x.f-x.d)}</b></td></tr>`).join('')}</table>`:'<p class="small mute">Aucune nuit lue.</p>'}
+ <h3>⚖️ Poids</h3>${pd.length?`<p>Dernier : <b>${String(pd[0].kg).replace('.',',')} kg</b> <span class="small mute">(${dj(pd[0].d)})</span></p>${pd.length>1?`<table class="hct">${pd.slice(1,8).map(x=>`<tr><td>${dj(x.d)}</td><td class="n">${String(x.kg).replace('.',',')} kg</td></tr>`).join('')}</table>`:''}`:'<p class="small mute">Aucun poids lu.</p>'}
+ <h3>🏃 Activités (15 derniers jours)</h3>${act.length?`<table class="hct">${act.map(x=>`<tr><td>${dj(x.d)}<br><b>${esc(x.titre||HCT[x.type]||'Activité')}</b>${x.titre&&HCT[x.type]?` <span class="small mute">· ${esc(HCT[x.type])}</span>`:''}</td><td class="n">${hcHm(x.f-x.d)}<br><span class="small mute">${esc(hcApp(x.app))}</span></td></tr>`).join('')}</table>`:'<p class="small mute">Aucune activité lue.</p>'}
+ <button data-a="close" style="width:100%;margin-top:12px">Fermer</button>`);
+ sheetIn.oninput=null;sheetIn.onchange=null;sheetIn.onclick=e=>{const a=e.target.closest('[data-a="close"]');if(a)closeSheet()}}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-hc]');if(!t||!t.closest('#hcBox'))return;const k=t.dataset.hc;
+ if(k==='auth'){await hcAsk({a:'demander'});if(hcState.statut==='ok')await hcAsk({a:'statut'})}
+ else if(k==='read'){const r=await hcAsk({a:'lire',jours:14});if(r&&r.ok!==false&&r.data){hcMerge(r.data);const er=['errPas','errSommeil','errPoids','errAct'].filter(x=>r.data[x]);hcState.msg=er.length?'Une partie n’a pas pu être lue.':'✓ Données lues.';hcBoxDraw()}}
+ else if(k==='see')hcSheet()});
+
+/* ===== 18/12 (modif 23c) : parcours — boucle autour de moi, parcours dessiné, fractionné au GPS, photo du tableau de la box ===== */
+document.head.insertAdjacentHTML('beforeend',`<style id="m23c">
+.pgmap{height:300px;border-radius:14px;overflow:hidden;margin:10px 0;background:#15161a;position:relative;touch-action:none}
+.pgmap.pgsvg{display:grid;place-items:center}.pgmap .pgst{position:absolute;left:8px;right:8px;bottom:8px;z-index:500;background:#000c;border-radius:10px;padding:6px 10px;font-size:13px;pointer-events:none}
+.pgst:empty{display:none}.pgsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.pgsum>div{background:#1c1c1f;border-radius:10px;padding:8px;text-align:center}.pgsum span{display:block;font-size:11px;color:#999}.pgsum b{font-size:18px}
+.pgpin{width:18px;height:18px;border-radius:50%;background:#3fb950;border:3px solid #fff;box-shadow:0 0 0 2px #0006}.pgpt{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #f5b941}
+#frRun{position:fixed;inset:0;background:#050607;color:#f1f0ea;z-index:20;display:none;flex-direction:column;padding:14px 16px calc(14px + env(safe-area-inset-bottom));overflow:auto}
+#frRun.on{display:flex}.frtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.frtop .rname{font-size:20px}
+.frph{text-align:center;font:900 22px/1.1 var(--hf,inherit);letter-spacing:.04em;margin-top:14px;color:#3fa9ff}.frRun-work .frph{color:#ff6b3d}.frRun-rest .frph{color:#3fb950}
+.frbig{text-align:center;font:900 clamp(64px,22vw,120px)/1 var(--hf,inherit);margin:8px 0;font-variant-numeric:tabular-nums}
+.frsub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}.frsub>div{background:#16171b;border-radius:12px;padding:8px;text-align:center}.frsub span{display:block;font-size:11px;color:#999}.frsub b{font-size:20px;font-variant-numeric:tabular-nums}
+.frgps{text-align:center;font-size:13px;color:#aaa;margin:4px 0}.frbar{height:10px;border-radius:6px;background:#222;overflow:hidden;margin:6px 0}.frbar i{display:block;height:100%;background:#ff6b3d;width:0}
+.frRun-rest .frbar i{background:#3fb950}.frlist{font-size:14px;margin:8px 0;line-height:1.7}.frlist b{font-variant-numeric:tabular-nums}.frctl{margin-top:auto;display:grid;gap:8px;padding-top:10px}
+.frctl button{min-height:56px;font-size:18px}.frrec{display:flex;gap:6px;flex-wrap:wrap}.frrec button{flex:1}
+</style>`);
+
+/* ---------- moteur de chemins : sentiers et chemins d'OpenStreetMap (Overpass, mêmes serveurs que « Randos autour de moi ») ---------- */
+/* graphe gardé en mémoire tant que l'appli est ouverte (zones déjà chargées réutilisées). Modes : rando (sentiers d'abord) et course (chemins roulants et rues calmes).
+   Écartés : routes principales, accès privé ou interdit aux piétons, sentiers alpins (T4 et plus en rando, T3 et plus en course). */
+const PGHW='path|footway|track|bridleway|steps|pedestrian|living_street|residential|unclassified|service|cycleway|tertiary|secondary';
+const PGW={rando:{path:1,footway:1.1,track:1,bridleway:1,steps:1.3,pedestrian:1.3,living_street:1.6,residential:1.8,unclassified:1.6,service:2,cycleway:1.8,tertiary:3,secondary:6},
+ course:{path:1.15,footway:1,track:1,bridleway:1.2,steps:4,pedestrian:1,living_street:1.1,residential:1.2,unclassified:1.3,service:1.6,cycleway:1,tertiary:2.2,secondary:5}};
+const PGSAC={rando:{alpine_hiking:0,demanding_alpine_hiking:0,difficult_alpine_hiking:0,demanding_mountain_hiking:1.6},course:{demanding_mountain_hiking:0,alpine_hiking:0,demanding_alpine_hiking:0,difficult_alpine_hiking:0,mountain_hiking:1.5}};
+const PG={id:new Map(),lat:[],lon:[],adj:[],ways:new Set(),bbs:[]};
+function pgMult(mode,c){const w=PGW[mode][c.h];if(!w)return 0;const s=c.s?PGSAC[mode][c.s]:undefined;if(s===0)return 0;return w*(s||1)}
+const pgIn=(a,b)=>b[0]>=a[0]&&b[1]>=a[1]&&b[2]<=a[2]&&b[3]<=a[3];
+function pgBox(p,km){const dl=km/111.32,dn=km/(111.32*Math.cos(p[0]*Math.PI/180));return [p[0]-dl,p[1]-dn,p[0]+dl,p[1]+dn]}
+async function pgEnsure(bb,tell){if(PG.bbs.some(a=>pgIn(a,bb)))return;
+ const q=`[out:json][timeout:90];way["highway"~"^(${PGHW})$"]["access"!~"^(private|no)$"]["foot"!~"^(no|private)$"](${bb.map(x=>x.toFixed(5)).join(',')});out geom qt;`;
+ const j=await osmQ(q,tell);let n=0;
+ for(const w of j.elements||[]){if(w.type!=='way'||!Array.isArray(w.nodes)||!Array.isArray(w.geometry)||PG.ways.has(w.id))continue;PG.ways.add(w.id);const t=w.tags||{},c={h:t.highway,s:t.sac_scale||''};
+  let prev=-1;for(let i=0;i<w.nodes.length;i++){const g=w.geometry[i];if(!g)continue;let k=PG.id.get(w.nodes[i]);if(k==null){k=PG.lat.length;PG.id.set(w.nodes[i],k);PG.lat.push(g.lat);PG.lon.push(g.lon);PG.adj.push([])}
+   if(prev>=0&&prev!==k){const d=hav([PG.lat[prev],PG.lon[prev]],[g.lat,g.lon]);PG.adj[prev].push([k,d,c]);PG.adj[k].push([prev,d,c]);n++}prev=k}}
+ PG.bbs.push(bb);return n}
+/* point du réseau le plus proche (moins de max km), sur un chemin permis dans ce mode */
+function pgNear(p,mode,max){let bi=-1,bd=max||.4;for(let i=0;i<PG.lat.length;i++){const dl=Math.abs(PG.lat[i]-p[0]);if(dl>bd/111)continue;if(!PG.adj[i].some(e=>pgMult(mode,e[2])))continue;const d=hav(p,[PG.lat[i],PG.lon[i]]);if(d<bd){bd=d;bi=i}}return bi}
+/* plus court chemin (A*) ; used = tronçons déjà pris par la boucle (pénalisés : pas d'aller-retour sur le même chemin) */
+function pgRoute(a,b,mode,used){if(a===b)return {path:[a],len:0};const N=PG.lat.length,g=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),fl=new Float64Array(N),done=new Uint8Array(N),B=[PG.lat[b],PG.lon[b]];
+ const H=[],push=(k,f)=>{H.push([f,k]);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},
+  pop=()=>{const top=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a2=2*i+1,b2=a2+1;let m=i;if(a2<H.length&&H[a2][0]<H[m][0])m=a2;if(b2<H.length&&H[b2][0]<H[m][0])m=b2;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return top};
+ g[a]=0;push(a,hav([PG.lat[a],PG.lon[a]],B));let it=0;
+ while(H.length){const [,k]=pop();if(done[k])continue;done[k]=1;if(k===b)break;if(++it>400000)break;
+  for(const [t,d,c] of PG.adj[k]){if(done[t])continue;let m=pgMult(mode,c);if(!m)continue;if(used&&used.has(k<t?k+'-'+t:t+'-'+k))m*=5;const ng=g[k]+d*m;if(ng<g[t]){g[t]=ng;from[t]=k;fl[t]=d;push(t,ng+hav([PG.lat[t],PG.lon[t]],B))}}}
+ if(!done[b])return null;const path=[];let len=0;for(let k=b;k!==-1;k=from[k]){path.push(k);if(from[k]!==-1)len+=fl[k]}path.reverse();return {path,len}}
+const pgPt=k=>[Math.round(PG.lat[k]*1e5)/1e5,Math.round(PG.lon[k]*1e5)/1e5];
+function pgDest(p,brg,km){return [p[0]+km/111.32*Math.cos(brg),p[1]+km/(111.32*Math.cos(p[0]*Math.PI/180))*Math.sin(brg)]}
+const pgLen=P=>{let d=0;for(let i=1;i<P.length;i++)d+=hav(P[i-1],P[i]);return d};
+/* boucle d'environ D km qui part du point s et y revient : 3 points sur un cercle qui passe par le départ, reliés par les chemins ;
+   le cercle est agrandi ou réduit jusqu'à tomber à ±10 % de la distance voulue (5 essais au plus) */
+async function pgLoop(s,D,mode,ang,tell){let k=D/(2*Math.PI)/1.3;await pgEnsure(pgBox(s,2*k*1.5+.6),tell);
+ const s0=pgNear(s,mode,.5);if(s0<0)throw new Error('loin');let best=null;
+ for(let it=0;it<5;it++){const c=pgDest(s,ang,k),W=[1,2,3].map(i=>pgDest(c,ang+Math.PI+i*Math.PI/2,k));
+  if(!PG.bbs.some(a=>W.every(w=>w[0]>a[0]&&w[0]<a[2]&&w[1]>a[1]&&w[1]<a[3])))await pgEnsure(pgBox(s,2*k*1.4+.6),tell);
+  const ids=[s0];for(const w of W){const n=pgNear(w,mode,Math.max(.4,k*.6));if(n>=0&&n!==ids[ids.length-1])ids.push(n)}ids.push(s0);
+  const used=new Set();let path=[s0],ok=ids.length>=4;
+  for(let i=1;i<ids.length&&ok;i++){const r=pgRoute(ids[i-1],ids[i],mode,used);if(!r){ok=false;break}for(let j=1;j<r.path.length;j++){const a=r.path[j-1],b=r.path[j];used.add(a<b?a+'-'+b:b+'-'+a)}path=path.concat(r.path.slice(1))}
+  if(ok){const pts=path.map(pgPt),L=pgLen(pts);if(!best||Math.abs(L-D)<Math.abs(best.L-D))best={pts,L};if(Math.abs(L-D)/D<.1)break;k*=Math.min(1.8,Math.max(.55,D/L))}
+  else k*=.85}
+ if(!best)throw new Error('rien');return best}
+/* altitude (Open-Meteo, comme les randos OSM) : le tracé est allégé à 400 points ; sans réseau, le D+ reste inconnu */
+async function pgEle(pts){const P=thin(pts,400);try{const e=await osmEle(P);return P.map((p,i)=>[p[0],p[1],e[i]!=null?Math.round(e[i]):null])}catch(e){return P.map(p=>[p[0],p[1],null])}}
+function pgSave(pts,nm,src){const st=rStats(pts),r={id:uid(),src,name:String(nm||'').trim().slice(0,80)||'Mon parcours',url:'',dist:Math.round(st.dist*100)/100,up:st.up,down:st.down,max:st.max,min:st.min,reg:rGuess(pts),pts:thin(pts,600),addedAt:Date.now()};
+ rArr().unshift(r);save();return r}
+const pgDate=()=>new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+/* carte dans une fiche (Leaflet + fond topo), sinon null : la fiche affiche alors un tracé simple */
+let pgM=null;
+async function pgMap(el,center,z){if(pgM){try{pgM.map.remove()}catch(e){}pgM=null}if(rzBlocked)return null;
+ try{await rzLoadLeaflet()}catch(e){return null}if(!el.isConnected)return null;const Lf=window.L,map=Lf.map(el,{zoomSnap:.5,attributionControl:true});
+ const k=rRegOf({pts:[center]})==='Suisse'?'swiss':(RZU.lay&&RZT[RZU.lay]&&RZT[RZU.lay].u?RZU.lay:'topo');const T=RZT[k];rzTL(Lf,T.u,T.o).addTo(map);map.setView(center,z||14);
+ pgM={map,Lf,lay:[]};setTimeout(()=>{try{map.invalidateSize()}catch(e){}},250);return pgM}
+function pgClear(){if(!pgM)return;for(const l of pgM.lay)try{pgM.map.removeLayer(l)}catch(e){}pgM.lay=[]}
+function pgLine(pts,fit){if(!pgM)return;const Lf=pgM.Lf,ll=pts.map(p=>[p[0],p[1]]);pgM.lay.push(Lf.polyline(ll,{color:'#000',weight:8,opacity:.35,interactive:false}).addTo(pgM.map),Lf.polyline(ll,{color:'#f5b941',weight:4.5}).addTo(pgM.map));if(fit&&ll.length>1)pgM.map.fitBounds(Lf.latLngBounds(ll),{padding:[24,24]})}
+function pgPin(p,cls){if(!pgM)return;const Lf=pgM.Lf;pgM.lay.push(Lf.marker(p,{icon:Lf.divIcon({className:'',html:`<div class="${cls||'pgpin'}"></div>`,iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,keyboard:false}).addTo(pgM.map))}
+function pgHere(){return new Promise(res=>{if(!navigator.geolocation){res(null);return}try{navigator.geolocation.getCurrentPosition(p=>res([p.coords.latitude,p.coords.longitude]),()=>res(null),{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}catch(e){res(null)}})}
+const pgStart0=()=>S.rhome&&isFinite(S.rhome.lat)?[S.rhome.lat,S.rhome.lon]:null;
+const pgTell=(el,txt)=>(k,a)=>{if(el)el.textContent=txt+(k?' (autre serveur…)':a?' (nouvel essai…)':'')};
+const pgErr=e=>!navigator.onLine?'Pas de réseau : il faut Internet pour trouver les chemins (OpenStreetMap).':e&&e.message==='loin'?'Aucun chemin à moins de 500 m de ce point : choisis un autre départ.':e&&e.message==='rien'?'Pas de boucle possible ici avec ces chemins : essaie une autre distance ou un autre départ.':'Le serveur des chemins ne répond pas : réessaie dans un moment.';
+
+/* ---------- 🔁 Boucle autour de moi ---------- */
+const LPD=[3,5,8,10,12,15,20,25];
+let LP={s:null,d:8,mode:'rando',ang:0,res:null,busy:false};
+async function lpSheet(){LP.res=null;LP.busy=false;if(!LP.ang)LP.ang=Math.random()*Math.PI*2;
+ openSheet(`<div class="hd"><div><h2>Boucle autour de moi</h2><div class="small mute">Un circuit sur les chemins, qui revient au départ.</div></div><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
+ <div class="lab">Distance</div><div class="rzrad" id="lpD">${LPD.map(d=>`<button data-lpd="${d}" aria-pressed="${LP.d===d}">${d} km</button>`).join('')}</div>
+ <div class="lab">Pour</div><div class="rzrad"><button data-lpm="rando" aria-pressed="${LP.mode==='rando'}">🥾 Marcher (sentiers)</button><button data-lpm="course" aria-pressed="${LP.mode==='course'}">🏃 Courir (chemins roulants)</button></div>
+ <div class="pgmap" id="lpMap"><div class="pgst" id="lpSt"></div></div>
+ <p class="small mute" id="lpWhere">Départ : recherche de ta position… Touche la carte pour choisir un autre départ.</p>
+ <button class="pri" data-lp="go" style="width:100%;min-height:52px">🔁 Créer la boucle</button>
+ <div id="lpOut"></div>`);
+ sheetIn.oninput=null;sheetIn.onchange=null;sheetIn.onclick=lpClick;
+ const el=$('#lpMap');let p=await pgHere();const here=!!p;if(!p)p=LP.s||pgStart0();
+ if(p)LP.s=p;const m=await pgMap(el,p||[46.06,6.4],p?14:9);
+ if(m)m.map.on('click',ev=>{if(LP.busy)return;LP.s=[ev.latlng.lat,ev.latlng.lng];LP.res=null;$('#lpOut').innerHTML='';lpDraw();const w=$('#lpWhere');if(w)w.textContent='Départ : le point choisi sur la carte.'});
+ else{el.classList.add('pgsvg');el.insertAdjacentHTML('beforeend','<p class="small mute" style="padding:12px;text-align:center">Carte indisponible ici : la boucle partira de ta position.</p>')}
+ const w=$('#lpWhere');if(w)w.textContent=here?'Départ : ta position. Touche la carte pour choisir un autre départ.':p?'Départ : '+(S.rhome&&S.rhome.n?S.rhome.n:'ton domicile')+' (position introuvable). Touche la carte pour le changer.':'Position introuvable : touche la carte pour choisir le départ.';
+ lpDraw()}
+function lpDraw(){if(!pgM)return;pgClear();if(LP.res)pgLine(LP.res.pts,true);if(LP.s){pgPin(LP.s);if(!LP.res)pgM.map.setView(LP.s,Math.max(13,pgM.map.getZoom()))}}
+async function lpGo(){if(LP.busy)return;if(!LP.s){const p=await pgHere();if(p)LP.s=p;else{$('#lpOut').innerHTML='<p class="small">Choisis d’abord le départ : touche la carte.</p>';return}}
+ LP.busy=true;const st=$('#lpSt'),out=$('#lpOut'),b=sheetIn.querySelector('[data-lp="go"]');if(b)b.disabled=true;out.innerHTML='';
+ if(st)st.textContent='Chargement des chemins autour du départ…';
+ try{const r=await pgLoop(LP.s,LP.d,LP.mode,LP.ang,pgTell(st,'Chargement des chemins autour du départ…'));if(st)st.textContent='Calcul de l’altitude…';
+  const pts=await pgEle(r.pts),s2=rStats(pts);LP.res={pts,dist:Math.round(s2.dist*100)/100,up:s2.up,down:s2.down};if(st)st.textContent='';lpDraw();
+  if(!pgM)out.innerHTML=`<div class="pgmap pgsvg">${mapSvg(pts,280)}</div>`;
+  const tmp={dist:LP.res.dist,up:LP.res.up||0,down:LP.res.down||0,pts},hasUp=pts.some(p=>p[2]!=null);
+  out.insertAdjacentHTML('beforeend',`<div class="pgsum"><div><span>Distance</span><b>${km1(LP.res.dist)} km</b></div><div><span>D+</span><b>${hasUp?LP.res.up+' m':'?'}</b></div><div><span>${LP.mode==='course'?'Course ≈':'Marche ≈'}</span><b>${LP.mode==='course'?hTxt(LP.res.dist/(rcVma()*.7)):hTxt(rHours(tmp))}</b></div></div>
+   ${Math.abs(LP.res.dist-LP.d)/LP.d>.15?`<p class="small">La boucle la plus proche de ${LP.d} km fait ${km1(LP.res.dist)} km avec les chemins d’ici.</p>`:''}
+   <p class="small mute">Chemins d’OpenStreetMap : vérifie sur place (propriété privée, travaux, état du sentier).${hasUp?'':' Altitude indisponible : D+ inconnu.'}</p>
+   <label for="lpN">Nom</label><input id="lpN" value="${esc('Boucle de '+km1(LP.res.dist)+' km du '+pgDate())}">
+   <div class="row" style="margin-top:10px"><button class="grow" data-lp="other">🔀 Autre boucle</button><button class="grow pri" data-lp="save">💾 Garder</button></div>
+   <button data-lp="run" style="width:100%;margin-top:8px">▶ Garder et partir maintenant</button>`)}
+ catch(e){if(st)st.textContent='';out.innerHTML=`<p class="small">⚠ ${esc(pgErr(e))}</p>`}
+ LP.busy=false;if(b)b.disabled=false}
+const rcVma=()=>{const v=+S.vma||0;return v>5?v:10};   /* VMA notée (Allures), sinon 10 km/h ; footing ≈ 70 % de la VMA */
+function lpClick(e){const t=e.target.closest('[data-a],[data-lpd],[data-lpm],[data-lp]');if(!t)return;
+ if(t.dataset.a==='close'){closeSheet();return}
+ if(t.dataset.lpd){LP.d=+t.dataset.lpd;for(const x of sheetIn.querySelectorAll('[data-lpd]'))x.setAttribute('aria-pressed',x===t);return}
+ if(t.dataset.lpm){LP.mode=t.dataset.lpm;for(const x of sheetIn.querySelectorAll('[data-lpm]'))x.setAttribute('aria-pressed',x===t);return}
+ const k=t.dataset.lp;if(k==='go')lpGo();else if(k==='other'){LP.ang+=2.2+Math.random()*.8;lpGo()}
+ else if((k==='save'||k==='run')&&LP.res){const r=pgSave(LP.res.pts,($('#lpN')||{}).value,'boucle');LP.res=null;closeSheet();renderWods();if(k==='run')rrGo(r.id);else openRandoSheet(r.id)}}
+
+/* ---------- ✏️ Créer un parcours : points touchés sur la carte, reliés par les chemins (ou en ligne droite) ---------- */
+let DW={p:[],seg:[],snap:true,mode:'rando',busy:false};
+async function dwSheet(){DW={p:[],seg:[],snap:DW.snap,mode:DW.mode,busy:false};
+ openSheet(`<div class="hd"><div><h2>Créer un parcours</h2><div class="small mute">Touche la carte pour placer le départ, puis chaque point du parcours.</div></div><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div>
+ <div class="rzrad"><button data-dws="1" aria-pressed="${DW.snap}">🛤️ Suivre les chemins</button><button data-dws="0" aria-pressed="${!DW.snap}">📏 Ligne droite</button></div>
+ <div class="rzrad" style="margin-top:6px"><button data-dwm="rando" aria-pressed="${DW.mode==='rando'}">🥾 Sentiers</button><button data-dwm="course" aria-pressed="${DW.mode==='course'}">🏃 Chemins roulants</button></div>
+ <div class="pgmap" id="dwMap" style="height:340px"><div class="pgst" id="dwSt"></div></div>
+ <div class="pgsum"><div><span>Distance</span><b id="dwD">0 km</b></div><div><span>Points</span><b id="dwN">0</b></div><div><span>Retour au départ</span><b id="dwL">–</b></div></div>
+ <div class="row"><button class="grow" data-dw="undo">↩ Annuler le point</button><button class="grow" data-dw="loop">🔁 Revenir au départ</button></div>
+ <button class="ghost" data-dw="clear" style="width:100%;margin-top:6px">🗑 Tout effacer</button>
+ <label for="dwNm">Nom</label><input id="dwNm" value="${esc('Mon parcours du '+pgDate())}">
+ <button class="pri" data-dw="save" style="width:100%;min-height:52px;margin-top:10px">💾 Enregistrer le parcours</button><p class="small" id="dwMsg" role="status"></p>`);
+ sheetIn.oninput=null;sheetIn.onchange=null;sheetIn.onclick=dwClick;
+ const el=$('#dwMap'),p=(await pgHere())||pgStart0(),m=await pgMap(el,p||[46.06,6.4],p?15:9);
+ if(!m){el.classList.add('pgsvg');el.insertAdjacentHTML('beforeend','<p class="small mute" style="padding:12px;text-align:center">La carte ne peut pas s’afficher ici (pas de réseau, ou page claude.ai) : ouvre PRIMAL dans l’appli Android ou sur le site pour dessiner un parcours.</p>');return}
+ m.map.on('click',ev=>dwAdd([Math.round(ev.latlng.lat*1e5)/1e5,Math.round(ev.latlng.lng*1e5)/1e5]))}
+const dwAll=()=>DW.seg.reduce((a,s)=>a.concat(a.length?s.slice(1):s),DW.p.length?[DW.p[0]]:[]);
+function dwDraw(){const pts=dwAll(),d=pgLen(pts);const q=(i,v)=>{const x=$(i);if(x)x.textContent=v};q('#dwD',km1(d)+' km');q('#dwN',String(DW.p.length));
+ const L=DW.p.length>1?hav(DW.p[0],pts[pts.length-1]):null;q('#dwL',L==null?'–':L<.05?'✓ boucle':km1(L)+' km');
+ if(!pgM)return;pgClear();if(pts.length>1)pgLine(pts,false);DW.p.forEach((p,i)=>pgPin(p,i?'pgpt':'pgpin'))}
+async function dwSeg(a,b){if(!DW.snap)return [a,b];const st=$('#dwSt');
+ try{const bb=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])],m=.012+Math.max(bb[2]-bb[0],bb[3]-bb[1])*.25;
+  await pgEnsure([bb[0]-m,bb[1]-m*1.4,bb[2]+m,bb[3]+m*1.4],pgTell(st,'Chargement des chemins…'));
+  const x=pgNear(a,DW.mode,.3),y=pgNear(b,DW.mode,.3);if(x<0||y<0)throw new Error('loin');const r=pgRoute(x,y,DW.mode,null);if(!r)throw new Error('rien');
+  if(r.len>hav(a,b)*4+1)throw new Error('detour');return r.path.map(pgPt)}
+ catch(e){const g=$('#dwMsg');if(g)g.textContent=e&&e.message==='detour'?'Le chemin fait un très grand détour : segment tracé en ligne droite.':'Pas de chemin trouvé ici : segment tracé en ligne droite.';return [a,b]}
+ finally{if(st)st.textContent=''}}
+async function dwAdd(p){if(DW.busy)return;const g=$('#dwMsg');if(g)g.textContent='';if(!DW.p.length){DW.p.push(p);dwDraw();return}
+ DW.busy=true;const st=$('#dwSt');if(st&&DW.snap)st.textContent='Recherche du chemin…';const a=DW.seg.length?DW.seg[DW.seg.length-1].slice(-1)[0]:DW.p[0];const s=await dwSeg(a,p);DW.busy=false;
+ if(!sheetIn.querySelector('#dwMap'))return;DW.p.push(p);DW.seg.push(s);dwDraw()}
+async function dwClick(e){const t=e.target.closest('[data-a],[data-dw],[data-dws],[data-dwm]');if(!t)return;
+ if(t.dataset.a==='close'){closeSheet();return}
+ if(t.dataset.dws){DW.snap=t.dataset.dws==='1';for(const x of sheetIn.querySelectorAll('[data-dws]'))x.setAttribute('aria-pressed',x===t);return}
+ if(t.dataset.dwm){DW.mode=t.dataset.dwm;for(const x of sheetIn.querySelectorAll('[data-dwm]'))x.setAttribute('aria-pressed',x===t);return}
+ const k=t.dataset.dw,g=$('#dwMsg');if(DW.busy)return;
+ if(k==='undo'){if(DW.seg.length)DW.seg.pop();DW.p.pop();dwDraw()}
+ else if(k==='clear'){DW.p=[];DW.seg=[];dwDraw()}
+ else if(k==='loop'){if(DW.p.length<2){if(g)g.textContent='Place au moins deux points.';return}await dwAdd(DW.p[0])}
+ else if(k==='save'){const pts=dwAll();if(pts.length<2||pgLen(pts)<.05){if(g)g.textContent='Place au moins deux points sur la carte.';return}
+  DW.busy=true;t.disabled=true;if(g)g.textContent='Calcul de l’altitude…';const P=await pgEle(pts);const r=pgSave(P,($('#dwNm')||{}).value,'parcours');DW.busy=false;closeSheet();renderWods();openRandoSheet(r.id)}}
+/* boutons de l'onglet Rando, sous « Importer GPX » */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rloop],[data-rdraw]');if(!b)return;if(b.dataset.rloop!=null)lpSheet();else dwSheet()});
+
+/* ---------- 📍 Fractionné au GPS (Timers) : n efforts de m mètres, récup en temps ou en distance ---------- */
+/* APK : le GPS de la coque (service de rando, clé « fr-… ») continue écran éteint et la page reçoit chaque position ; site : GPS de la page (écran allumé).
+   Fin d'un effort : heure estimée entre les deux dernières positions. Séance gardée dans l'historique (cat 'course', splits = temps de chaque effort, cm.course). */
+const frV=(k,d)=>{const v=tVals['gpsfr.'+k];return v==null?d:v};
+function frSet(k,v){tVals['gpsfr.'+k]=v;try{localStorage.setItem(LK+'.t',JSON.stringify(tVals))}catch(e){}}
+function frForm(){const n=frV('n',10),m=frV('m',400),rk=frV('rk','t'),rv=frV('rv',rk==='t'?90:200);
+ const st=(k,l,v,step)=>`<div class="tfr"><label for="fr_${k}">${l}</label><div class="stp"><button type="button" data-frs="${k}" data-v="-${step}" aria-label="${l} : moins">−</button><input id="fr_${k}" data-frk="${k}" type="number" inputmode="numeric" min="1" value="${v}"><button type="button" data-frs="${k}" data-v="${step}" aria-label="${l} : plus">+</button></div></div>`;
+ return `<h2>Fractionné GPS</h2><p class="small mute" style="margin:2px 0 10px">Le GPS mesure chaque effort : bip et voix à la fin de la distance, puis la récupération, jusqu’au dernier.</p>
+ <div class="tfl">${st('n','Répétitions',n,1)}${st('m','Effort (mètres)',m,100)}</div>
+ <div class="rzrad" style="margin:8px 0">${[200,400,800,1000].map(x=>`<button data-frm="${x}" aria-pressed="${m===x}">${x===1000?'1 km':x+' m'}</button>`).join('')}</div>
+ <div class="lab">Récupération</div><div class="rzrad frrec"><button data-frk2="t" aria-pressed="${rk==='t'}">⏱ En temps</button><button data-frk2="d" aria-pressed="${rk==='d'}">📏 En distance</button></div>
+ <div class="tfl" style="margin-top:6px">${st('rv',rk==='t'?'Récup (secondes)':'Récup (mètres)',rv,rk==='t'?15:50)}</div>
+ <p class="ttot" id="frTot">${frTot()}</p>
+ <div class="row" style="margin-top:14px"><button class="pri grow" id="frGo" style="min-height:56px;font-size:20px">Démarrer</button></div>
+ <p class="small mute" style="margin-top:8px">${typeof window.__primalRando==='function'?'Marche écran éteint : une notification PRIMAL reste affichée.':'Sur le site, garde l’écran allumé et la page ouverte : le GPS s’arrête écran éteint. Dans l’appli Android, il continue.'}</p>`}
+function frTot(){const n=frV('n',10),m=frV('m',400),rk=frV('rk','t'),rv=frV('rv',90);return `<b>${n} × ${m>=1000?km1(m/1000)+' km':m+' m'}</b>, récup ${rk==='t'?dLab(rv):rv+' m'} · ${km1(n*m/1000)} km d’effort`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#tForm [data-frs],#tForm [data-frm],#tForm [data-frk2],#tForm #frGo');if(!t)return;
+ if(t.id==='frGo'){frStart();return}
+ if(t.dataset.frm){frSet('m',+t.dataset.frm);renderTimers();return}
+ if(t.dataset.frk2){const rk=t.dataset.frk2;if(rk!==frV('rk','t')){frSet('rk',rk);frSet('rv',rk==='t'?90:200)}renderTimers();return}
+ const k=t.dataset.frs;frSet(k,Math.max(1,(+frV(k,k==='n'?10:k==='m'?400:90))+(+t.dataset.v)));const i=$('#fr_'+k);if(i)i.value=frV(k,0);const tt=$('#frTot');if(tt)tt.innerHTML=frTot();
+ for(const b of document.querySelectorAll('#tForm [data-frm]'))b.setAttribute('aria-pressed',+b.dataset.frm===frV('m',400))});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.frk;if(!k||!e.target.closest('#tForm'))return;frSet(k,Math.max(1,Math.round(num(e.target.value,1))));const tt=$('#frTot');if(tt)tt.innerHTML=frTot()});
+const frEl=document.createElement('div');frEl.id='frRun';frEl.setAttribute('role','dialog');frEl.setAttribute('aria-label','Fractionné GPS');document.body.appendChild(frEl);
+try{new MutationObserver(fcSoon).observe(frEl,{childList:true})}catch(e){}   /* pastille ❤️ (modif 23b) aussi sur le fractionné */
+TIC.gpsfr=['#3fb950','<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>'];
+let F=null,frIv=null,frWatch=null;
+const frNat=()=>typeof window.__primalRando==='function';
+const frM=m=>m>=1000?km1(m/1000)+' km':Math.round(m)+' m';
+const frPace=(ms,km)=>km>.02?fmt(ms/km).replace(/^0/,''):'–';
+function frStart(){if(S.rrun){openSheet(`<div class="hd"><h2>Une rando est en cours</h2><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div><p>Termine d’abord la rando : le GPS ne peut suivre qu’une seule sortie à la fois.</p><button data-a="close" style="width:100%">OK</button>`);sheetIn.onclick=e=>{if(e.target.closest('[data-a="close"]'))closeSheet()};return}
+ const t=Date.now();F={n:Math.max(1,frV('n',10)),m:Math.max(50,frV('m',400)),rk:frV('rk','t'),rv:Math.max(5,frV('rv',90)),i:0,ph:'prep',d0:0,t0:t,dist:0,lt:null,ld:0,reps:[],key:'fr-'+t,start:t,buf:[],acc:null,said:{},last:null,web:{L:null}};
+ audio();frEl.classList.add('on');frEl.className='on';frDraw(true);wake(true);frGps(true);clearInterval(frIv);frIv=setInterval(frTick,250);say(`Fractionné, ${F.n} fois ${F.m>=1000?km1(F.m/1000)+' kilomètres':F.m+' mètres'}. Attends le signal GPS, puis appuie sur Go.`)}
+function frGps(on){if(on){if(frNat()){window.__primalRando({action:'start',key:F.key,name:'Fractionné',free:true,fr:true,route:null,trk:[],dist:0,up:0,ref:null,ix:0,pause:false});return}
+  if(!navigator.geolocation){F.gm='GPS indisponible sur cet appareil.';return}try{frWatch=navigator.geolocation.watchPosition(frWebFix,er=>{if(F)F.gm=er&&er.code===1?'Localisation refusée : autorise-la pour cette page.':'Recherche du signal GPS…'},{enableHighAccuracy:true,maximumAge:0,timeout:30000})}catch(e){}}
+ else{if(frNat())window.__primalRando({action:'stop'});if(frWatch!=null){try{navigator.geolocation.clearWatch(frWatch)}catch(e){}frWatch=null}}}
+/* site : même règle que la rando (précision ≤ 40 m, un point tous les 12 m au moins) */
+function frWebFix(p){if(!F)return;const c=p.coords,pt=[c.latitude,c.longitude],acc=c.accuracy||999;F.acc=acc;F.gm='';if(acc>40)return;const L=F.web.L;
+ if(!L){F.web.L=pt;frPos(F.dist,p.timestamp||Date.now());return}const dd=hav(L,pt);if(dd>=.012){if(dd<1)F.dist+=dd;F.web.L=pt}frPos(F.dist,p.timestamp||Date.now())}
+/* APK : la coque envoie la distance comptée (même règle) ; les autres envois (rando en cours) passent à la rando */
+{const f0=window.__primalRandoFix,r0=window.__primalRandoRep;
+ window.__primalRandoFix=function(et){if(F&&et&&et.key===F.key){F.gm='';if(et.last)F.acc=et.last.acc;if(isFinite(et.dist)){F.dist=et.dist;frPos(et.dist,et.last&&et.last.t||Date.now())}return}if(f0)f0(et)};
+ window.__primalRandoRep=function(r){if(F&&F.ph!=='done'&&!S.rrun){if(r&&!r.ok){F.gm=r.msg||'';if(!r.refus&&navigator.geolocation&&frWatch==null){try{frWatch=navigator.geolocation.watchPosition(frWebFix,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:30000})}catch(e){}}}return}if(r0)r0(r)}}
+function frPos(d,t){F.buf.push([t,d]);while(F.buf.length>2&&t-F.buf[0][0]>30000)F.buf.shift();
+ if(F.ph==='work'){const tgt=F.d0+F.m/1000;
+  const left=(tgt-d)*1000;if(left<=100&&left>0&&F.m>=300&&!F.said['c'+F.i]){F.said['c'+F.i]=1;say('Plus que 100 mètres')}
+  if(d>=tgt){let tc=t;if(F.lt!=null&&d>F.ld)tc=Math.max(F.t0,F.lt+(tgt-F.ld)/(d-F.ld)*(t-F.lt));frRep(tc,tgt)}}
+ else if(F.ph==='rest'&&F.rk==='d'){if((d-F.d0)*1000>=F.rv)frWork(t,F.d0+F.rv/1000)}
+ F.lt=t;F.ld=d;frDraw()}
+function frWork(t,d0){F.ph='work';F.t0=t;F.d0=d0!=null?d0:F.dist;beep(1180,.3);say(`Effort ${F.i+1}${F.n>1?' sur '+F.n:''}, go !`);frDraw(true)}
+function frRep(tc,tgt){const ms=tc-F.t0;F.reps.push({ms,m:F.m});const p=frPace(ms,F.m/1000);F.i++;endBeep();
+ if(F.i>=F.n){F.ph='done';frEnd('done');return}
+ say(`${fmtSay(ms)}. ${F.rk==='t'?'Récupération, '+sayDur(F.rv):'Récupération, '+F.rv+' mètres'}`);
+ F.ph='rest';F.t0=tc;F.d0=tgt;F.restEnd=tc+F.rv*1000;frDraw(true)}
+const fmtSay=ms=>{const s=Math.round(ms/1000),m=Math.floor(s/60),r=s%60;return m?`${m} minute${m>1?'s':''}${r?' '+r:''}`:`${r} secondes`};
+function frTick(){if(!F){clearInterval(frIv);frIv=null;return}const now=Date.now();
+ if(F.ph==='rest'&&F.rk==='t'){const rem=F.restEnd-now,s=Math.ceil(rem/1000);if(s<=3&&s>=1&&F.said['r'+F.i+s]==null){F.said['r'+F.i+s]=1;beep(780,.14)}if(rem<=0)frWork(F.restEnd,F.dist)}
+ frDraw()}
+function frDraw(full){if(!F)return;const now=Date.now();
+ if(full||!frEl.querySelector('.frbig')){frEl.innerHTML=`<div class="frtop"><div class="rname"><div class="rkick">Fractionné GPS</div>${F.n} × ${frM(F.m)}</div><button id="frQuit" style="min-height:44px">Arrêter</button></div>
+  <div class="frph" id="frPh"></div><div class="frbig" id="frBig"></div><div class="frbar" id="frBar"><i></i></div>
+  <div class="frsub"><div><span id="frL1">Temps</span><b id="frT">–</b></div><div><span>Allure</span><b id="frP">–</b></div><div><span>Total</span><b id="frD">–</b></div></div>
+  <div class="frgps" id="frG"></div><div class="frlist" id="frLs"></div><div class="frctl" id="frK"></div>`;frEl.className='on frRun-'+F.ph;frCtl()}
+ const q=(i,v)=>{const x=frEl.querySelector(i);if(x&&x.innerHTML!==v)x.innerHTML=v};frEl.className='on frRun-'+F.ph;
+ const rec=F.buf.length>1?F.buf[F.buf.length-1]:null,old=F.buf.find(b=>rec&&rec[0]-b[0]<=20000),pace=rec&&old&&rec[1]-old[1]>.02?frPace(rec[0]-old[0],rec[1]-old[1]):'–';
+ const gok=F.acc!=null&&F.acc<=30;
+ q('#frG',F.gm?esc(F.gm):F.acc==null?'📡 Recherche du signal GPS…':`📡 GPS ${gok?'✓':''} précision ${Math.round(F.acc)} m`);
+ q('#frD',frM(F.dist*1000));q('#frP',F.ph==='work'?pace:'–');
+ const bar=frEl.querySelector('#frBar i');
+ if(F.ph==='prep'){q('#frPh','PRÊT');q('#frBig',gok?'GO ?':'…');q('#frT','–');if(bar)bar.style.width='0'}
+ else if(F.ph==='work'){const done=Math.max(0,(F.dist-F.d0)*1000);q('#frPh',`EFFORT ${F.i+1} / ${F.n}`);q('#frBig',frM(Math.max(0,F.m-done)));q('#frL1','Temps');q('#frT',fmt(now-F.t0));if(bar)bar.style.width=Math.min(100,done/F.m*100)+'%'}
+ else if(F.ph==='rest'){q('#frPh',`RÉCUP · ensuite ${F.i+1} / ${F.n}`);if(F.rk==='t'){const rem=Math.max(0,F.restEnd-now);q('#frBig',fmt(rem+999));if(bar)bar.style.width=Math.min(100,(1-rem/(F.rv*1000))*100)+'%'}
+  else{const dn=Math.max(0,(F.dist-F.d0)*1000);q('#frBig',frM(Math.max(0,F.rv-dn)));if(bar)bar.style.width=Math.min(100,dn/F.rv*100)+'%'}q('#frL1','Récup');q('#frT',fmt(now-F.t0))}
+ q('#frLs',F.reps.map((r,i)=>`${i+1}) <b>${fmt(r.ms)}</b> · ${frPace(r.ms,r.m/1000)} /km`).join('<br>'))}
+function frCtl(){const k=frEl.querySelector('#frK');if(!k)return;
+ k.innerHTML=F.ph==='prep'?`<button class="pri" data-fr="go">GO</button>`:F.ph==='done'?'':`<button data-fr="skip">⏭ ${F.ph==='work'?'Finir cet effort maintenant':'Passer la récup'}</button>`;
+ frEl.querySelector('#frQuit').onclick=()=>{const b=frEl.querySelector('#frQuit');if(F.ph==='prep'||!F.reps.length&&F.ph!=='work'){frClose();return}if(b.dataset.ok)frEnd('stop');else{b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Arrêter'}},3000)}}}
+frEl.addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b||!F)return;const k=b.dataset.fr;
+ if(k==='go'&&F.ph==='prep'){F.lt=null;frWork(Date.now(),F.dist);return}
+ if(k==='skip'){if(F.ph==='work'){frRep(Date.now(),F.dist)}else if(F.ph==='rest')frWork(Date.now(),F.dist);return}
+ if(k==='save')frSave();else if(k==='drop')frClose()});
+function frEnd(why){F.ph='done';frGps(false);clearInterval(frIv);frIv=null;say(why==='stop'?'Fractionné arrêté':'Terminé, bravo !');frDraw(true);
+ const R2=F.reps,avg=R2.length?R2.reduce((a,r)=>a+r.ms,0)/R2.length:0,best=R2.length?Math.min(...R2.map(r=>r.ms)):0;
+ frEl.querySelector('#frPh').textContent=why==='stop'?'ARRÊTÉ':'BRAVO';frEl.querySelector('#frBig').textContent=R2.length+' / '+F.n;
+ frEl.querySelector('#frK').innerHTML=`${R2.length?`<p style="margin:0">Moyenne : <b>${fmt(avg)}</b> (${frPace(avg,F.m/1000)} /km) · meilleur : <b>${fmt(best)}</b></p><label for="frNote">Note</label><textarea id="frNote"></textarea><button class="pri" data-fr="save">Enregistrer</button>`:''}<button data-fr="drop">${R2.length?'Ne pas enregistrer':'Fermer'}</button>`}
+function frSave(){const R2=F.reps;if(!R2.length){frClose();return}const avg=R2.reduce((a,r)=>a+r.ms,0)/R2.length,nt=(frEl.querySelector('#frNote')||{}).value||'';
+ S.hist.unshift({id:uid(),d:F.start,wid:null,name:`Fractionné GPS · ${F.n} × ${frM(F.m)}`,cat:'course',score:`${R2.length}/${F.n} × ${frM(F.m)} · moy. ${fmt(avg)} (${frPace(avg,F.m/1000)} /km)`,dur:Math.round(Date.now()-F.start),splits:R2.map(r=>Math.round(r.ms)),cm:{course:Math.round(F.dist*1000)},note:nt.trim(),gps:{n:F.n,m:F.m,rk:F.rk,rv:F.rv}});
+ save();frClose();show('hist')}
+function frClose(){if(F&&F.ph!=='done')frGps(false);F=null;clearInterval(frIv);frIv=null;frEl.className='';frEl.innerHTML='';if(!R&&!S.rrun)wake(false)}
+
+/* ---------- 📷 Photo du tableau (Coller mes séances) : le texte lu sur la photo va dans la zone de texte, à vérifier avant « Mettre au propre » ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-iphoto]');if(!b||typeof window.__primalPhoto!=='function')return;
+ const ed=b.dataset.ipt==='e_pt',ti=ed?'#e_pt':'#impT',mi=ed?'#ePMsg':'#impPh',ta=$(ti),msg=$(mi);if(msg){msg.className='small';msg.textContent=b.dataset.iphoto==='galerie'?'Choisis la photo…':'Prends le tableau en photo…'}
+ const r=await window.__primalPhoto(b.dataset.iphoto);const ta2=$(ti)||ta,m2=$(mi)||msg;
+ if(r&&r.ok&&r.texte&&ta2){ta2.value=(ta2.value.trim()?ta2.value.trim()+'\n\n':'')+r.texte.trim();ta2.dispatchEvent(new Event('input',{bubbles:true}));if(m2)m2.textContent='✓ Texte lu sur la photo : vérifie-le (les chiffres surtout), puis « '+(ed?'Remplir le WOD':'Mettre au propre')+' ».'}
+ else if(m2)m2.textContent=r&&r.annule?'':'⚠ '+((r&&r.msg)||'Lecture impossible.')});
 
 /* ---------- démarrage ---------- */
 renderWods();renderTimers();renderRest();setSync('local');
