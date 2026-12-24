@@ -5363,6 +5363,7 @@ $('#hProf').addEventListener('click',()=>{tool='prof';show.top=1;show('tools')})
 
 /* ---------- liste des WOD ---------- */
 function meta(w){const m0=meta0(w);return w.sets>1&&['fortime','amrap','emom','tabata'].includes(w.type)?m0+` · ${w.sets} séries, repos ${mmss(w.srest||0)}`:m0}
+const runMin=w=>{const B=Math.max(1,w.blocs||1),core=w.segs?w.segs.reduce((a,x)=>a+x[1],0):B*(w.rounds*w.work+(w.rounds-1)*(w.off||0))+(B-1)*(w.brest||0);return Math.round(((w.wu||0)*60+(w.cd||0)*60+core)/60)};
 function meta0(w){
  const vest=(w.vest&&w.vest.on?` · gilet ${w.vest.kg} kg`:'')+(w.team?` · à ${w.team}`:'')+(w.sw?` · relais ${mmss(w.sw)}`:'');
  if(w.type==='multi'&&w.parts)return `${w.parts.length} parties · `+w.parts.map((p,i)=>PLt(i)+' '+(p.type==='sets'?'Force':meta0({...p,vest:null}).split(' · ')[0])).join(' + ')+vest;
@@ -5378,8 +5379,8 @@ function meta0(w){
  if(w.type==='sets'){const n=w.moves.reduce((a,x)=>a+(x.s||1),0);return `${w.moves.length} exercices · ${n} séries · repos ${mmss(w.rest||0)}`}
  if(w.type==='run'){const p=[],B=Math.max(1,w.blocs||1);if(w.wu)p.push(`échauffement ${w.wu} min`);
   if(w.segs)p.push(w.segs.length+(w.segs.some(x=>/^marche/i.test(x[0]))?' blocs course / marche':' étapes'));else p.push((B>1?B+' × (':'')+(w.rounds>1?`${w.rounds} × ${mmss(w.work)}${w.off?' / '+mmss(w.off):''}`:mmss(w.work))+(B>1?`), ${mmss(w.brest||0)} entre les blocs`:''));if(w.cd)p.push(`retour au calme ${w.cd} min`);
-  const core=w.segs?w.segs.reduce((a,x)=>a+x[1],0):B*(w.rounds*w.work+(w.rounds-1)*(w.off||0))+(B-1)*(w.brest||0);
-  const tot=(w.wu||0)*60+(w.cd||0)*60+core;return p.join(' · ')+` — ${Math.round(tot/60)} min`}
+  /* 24/12 : un seul bloc sans échauffement ni retour au calme = pas de total en double (« 75 min — 75 min ») */
+  return p.length===1&&!w.segs&&B===1&&!(w.rounds>1)?p[0]:p.join(' · ')+` — ${runMin(w)} min`}
  return `For Time${w.rounds>1?` · ${w.rounds} rounds${w.rest?' · repos '+mmss(w.rest):''}`:''}${w.cap?' · cap '+w.cap+' min':''}${w.bi?' · buy-in':''}${w.co?' · cash-out':''}${vest}`;
 }
 const mvTxt=x=>x.s?`${x.n} ${x.s}×${x.r}${x.pct?(effKg(x)?' @'+String(effKg(x)).replace('.',',')+' kg':' @'+String(x.pct).replace('.',',')+' %'):x.kg?' @'+x.kg+' kg':''}`:(x.r?x.r+' ':'')+x.n+(x.kg?` (${x.kg} kg)`:'');
@@ -9775,14 +9776,14 @@ function wuSug(w){const hard=(w.pct||0)>=90,inter=(w.rounds||1)>1&&(w.off||0)>0,
  if(walk)return{m:5,why:'séance douce en marche / course : 5 min suffisent'};
  if(hard||(inter&&(w.pct||0)>=85))return{m:12,why:'fractionné vif : 12 min pour monter en température'};
  if(inter)return{m:10,why:'fractionné : 10 min avec quelques accélérations'};
- if(long)return{m:8,why:'sortie longue à allure tranquille : 8 min en douceur'};
+ if(long)return{m:8,why:((w.work||0)*(w.rounds||1)>=3600?'sortie longue à allure tranquille':'allure tranquille')+' : 8 min en douceur'};
  const n=(S.hist||[]).filter(h=>{const x=getW(h.wid);return x&&x.type==='run'&&Date.now()-h.d<14*864e5}).length;
  return{m:n>=3?7:9,why:n>=3?'tu cours régulièrement ces 2 dernières semaines : 7 min':'peu de sorties récentes : 9 min pour bien démarrer'}}
 function wuCard(w){const g=wuSug(w),wu=w.wu||0,cd=w.cd||0;
  return `<div class="wucard"><div class="kick">/// Échauffement</div>
   <div class="wuc-row"><button type="button" data-wu="-1" aria-label="Moins une minute">−</button><b>${wu?wu+' min':'Aucun'}</b><button type="button" data-wu="1" aria-label="Plus une minute">+</button></div>
   <p class="small mute" style="margin:6px 0 0">Proposé par le coach : <b>${g.m} min</b> (${esc(g.why)}).</p>
-  ${wu===g.m?'<p class="small wuok">✓ C’est la proposition du coach</p>':'<button type="button" class="wusug" data-wu="sug">Appliquer ${g.m} min</button>'}
+  ${wu===g.m?'<p class="small wuok">✓ C’est la proposition du coach</p>':`<button type="button" class="wusug" data-wu="sug">Appliquer ${g.m} min</button>`}
   <div class="kick" style="margin-top:12px">/// Retour au calme</div>
   <div class="wuc-row"><button type="button" data-cdm="-1" aria-label="Moins une minute">−</button><b>${cd?cd+' min':'Aucun'}</b><button type="button" data-cdm="1" aria-label="Plus une minute">+</button></div></div>`}
 function wodMob(w){const {tags}=wuScan(w);const st=[];if(!tags.size){tags.add('ep');tags.add('ha')}
@@ -10948,7 +10949,7 @@ function muTags(w){const lv=muLv(w),g=muGroups(w);return `<div class="mutags"><s
 function muF(){if(cat==='course'){if(!S.cdF||typeof S.cdF!=='object')S.cdF={d:'all'};return S.cdF}if(!S.muF||typeof S.muF!=='object')S.muF={l:'all',d:'all'};if(!S.muF.t)S.muF.t='all';return S.muF}
 const muFK=()=>cat==='course'?['d']:['t','l','d'];
 /* 16/12 modif 15 : durée totale d'une séance (cardio : échauffement + blocs + retour au calme) */
-function wDur(w){if(w.type==='run'){const m=meta(w).match(/ — (\d+) min$/);return m?+m[1]:null}if(catOf(w)==='muscu'||catOf(w)==='cali')return muDur(w);return null}
+function wDur(w){if(w.type==='run')return runMin(w)||null;if(catOf(w)==='muscu'||catOf(w)==='cali')return muDur(w);return null}
 function cdOk(w){const F=muF(),d=wDur(w);return F.d==='all'||(d!=null&&muBk(d)===F.d)}
 const muFOn=()=>{const F=muF();return muFK().some(k=>F[k]!=='all')};
 const muFN=()=>{const F=muF();return muFK().filter(k=>F[k]!=='all').length};
@@ -14743,8 +14744,7 @@ function sigList(msg){const L=sigL();openSheet(`<div class="hd"><h2>Mes notes</h
   if(b.dataset.sgd){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Supprimer ?';return}const o=L.find(x=>x.id===b.dataset.sgd);S.sig=L.filter(x=>x!==o);if(o&&o.ph)await phDel('sig-'+o.id);maj();sigList();return}
   if(k==='new'){sigNew('Mes notes');return}
   if(k==='copy'){try{await navigator.clipboard.writeText(sigTxt());b.textContent='✓ Copié'}catch(x){const t=document.createElement('textarea');t.value=sigTxt();b.parentElement.after(t);t.select()}return}
-  if(k==='share'){let h='<!DOCTYPE html><meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e0e0e"><title>PRIMAL : problèmes et idées</title><pre style="white-space:pre-wrap;font:16px sans-serif">'+esc(sigTxt())+'</pre>';for(const o of L)if(o.ph){const s=await phGet('sig-'+o.id);if(s)h+=`<p>Capture ${L.indexOf(o)+1}</p><img src="${esc(s)}">`}
+  if(k==='share'){let h='<!DOCTYPE html><meta charset="utf-8"><title>PRIMAL : problèmes et idées</title><pre style="white-space:pre-wrap;font:16px sans-serif">'+esc(sigTxt())+'</pre>';for(const o of L)if(o.ph){const s=await phGet('sig-'+o.id);if(s)h+=`<p>Capture ${L.indexOf(o)+1}</p><img src="${esc(s)}">`}
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='primal-notes-'+new Date().toLocaleDateString('sv')+'.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return}
   if(k==='clear'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Tout supprimer ?';return}for(const o of L)if(o.ph)await phDel('sig-'+o.id);S.sig=[];maj();sigList('✓ Liste vidée.')}}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sig]');if(!b)return;if(b.dataset.sig==='list')sigList();else sigNew(sigScr())});
