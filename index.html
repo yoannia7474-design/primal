@@ -1931,6 +1931,11 @@ section:has(#wodList>.brc) .row:has(>#newWod),section:has(#wodList>.brc) .wsearc
 <style id="avisCss">/*AVIS-CSS*/
 .avt{display:grid;gap:8px;margin-bottom:10px}.avt button{min-height:52px;text-align:left;text-transform:none;letter-spacing:0;font-size:17px}.sheet.avz{z-index:30}.avc p{margin:4px 0 0;overflow-wrap:anywhere}.avc .avx{white-space:pre-wrap}.avs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.avs button{min-height:44px;font-size:14px;padding:6px 10px}.avi{max-width:100%;border-radius:10px;margin-top:8px}#run .avf{min-height:44px}
 /*FIN-AVIS-CSS*/</style>
+<style id="presCss">/*PRES-CSS*/
+#prCard .prh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}#prCard .prh b{font-size:19px}#prCard .prh small{display:block;opacity:.75}
+#prMsg{margin:0 0 8px}#prMsg:empty{display:none}#prCard .prf{display:block;width:100%;text-align:left;margin-top:6px;text-transform:none}
+.prl{margin:10px 0 8px}.prs{padding-left:8px;border-left:2px solid var(--line,#2a2a2e)}
+/*FIN-PRES-CSS*/</style>
 <style id="circuitsCss">/*CIRCUITS-CSS*/
 :root[data-skin=arene][data-sport=muscu] #subChips:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 :root[data-skin=arene][data-sport=muscu] #subChips:has(>button:nth-child(4)) button{font-size:clamp(12px,3.5vw,15px)!important;padding:4px 2px;min-width:0}
@@ -9905,7 +9910,7 @@ const RSOTH='Autres randos',RSID={};RSECTS.forEach(([n,,ids])=>ids.forEach(id=>R
 const rIsLake=r=>/\blacs?\b|see\b|lago|lake|étang/i.test((r.name||'')+' '),rIsHut=r=>/\brefuges?\b|\bcabanes?\b|hütte|\bchalets?\b/i.test((r.name||'')+' ');
 let rShowN=30;const rSecMore={};
 function rSecOf(r,A){if(RSID[r.id])return RSID[r.id];const p=r.pts&&r.pts[0];if(!p)return RSOTH;let best=null,bd=25;for(const x of A){const s=RSID[x.id];if(!s||!x.pts||!x.pts[0])continue;const d=hav(p,x.pts[0]);if(d<bd){bd=d;best=s}}return best||RSOTH}
-function rDistRef(){const r=rzRefPt();if(r)return r;if(S.rhome)return {n:S.rhome.n||'ton domicile',lat:S.rhome.lat,lon:S.rhome.lon};if(rzGps)return {n:'ta position',lat:rzGps.lat,lon:rzGps.lon};return null}
+function rDistRef(){const r=rzRefPt();if(r)return r;const c=prP();if(c)return c;if(S.rhome)return {n:S.rhome.n||'ton domicile',lat:S.rhome.lat,lon:S.rhome.lon};if(rzGps)return {n:'ta position',lat:rzGps.lat,lon:rzGps.lon};return null}
 function rCardS(r,ref){const df=rDiff(r),done=(S.rlog||[]).filter(x=>x.rid===r.id).length,d=ref?rzDist(r,ref):null;
  return `<button class="rcs${rSelMode&&rPick.has(r.id)?' rpicked':''}${r.fav?' rfv':''}${done?' rdn':''}" data-rid="${esc(r.id)}">${rSelMode?`<span class="rck" aria-hidden="true">${rPick.has(r.id)?'✓':''}</span>`:''}<b>${r.fav?'<span class="rfav" aria-label="Favori">⭐</span>':''}${esc(r.name)}${r.src==='osm'?'':`<em class="rtag">${r.src==='gpx'?'GPX':r.src==='trace'?'Suis-moi':r.src==='boucle'?'Boucle':r.src==='parcours'?'Parcours':'Perso'}</em>`}</b>${done?`<i class="rdone" title="Faite ${done} fois" aria-label="Faite ${done} fois">✓${done>1?' '+done:''}</i>`:''}<small>${esc(rMeta(r))}${rModeTx(r)?" · "+esc(rModeTx(r)):""} · <span style="color:${df[1]};font-weight:700">● ${df[0]}</span>${d!=null?` · 📍 ${km1(d)} km`:''}</small></button>`}
 function rListHtml(){const A=rArr(),regs=RREGS.filter(g=>A.some(r=>r.reg===g));if(rReg!=='Toutes'&&!regs.includes(rReg))rReg='Toutes';
@@ -9921,13 +9926,13 @@ function rListHtml(){const A=rArr(),regs=RREGS.filter(g=>A.some(r=>r.reg===g));i
  /* recherche ou filtre en cours, ou sélection : une seule liste (la plus proche d’abord si un point est choisi), 30 à la fois */
  if(any||rSelMode){const LL=L,n=rSelMode?LL.length:rShowN;return top+bar+`<div class="rcl">${LL.slice(0,n).map(r=>rCardS(r,ref)).join('')}</div>${LL.length>n?`<button class="ghost" data-rmore style="width:100%;margin-top:6px">Voir plus (${LL.length-n})</button>`:''}`}
  /* blocs par secteur */
- const by={};for(const r of L){const s=rSecOf(r,A);(by[s]=by[s]||[]).push(r)}
+ const by={},far=prFar();for(const r of L){const s=far?RSID[r.id]||RSOTH:rSecOf(r,A);(by[s]=by[s]||[]).push(r)}
  const dmin=s=>ref?Math.min(...by[s].map(r=>rzDist(r,ref)??1e9)):0,ord=RSECTS.map(x=>x[0]).concat(RSOTH);
  const keys=Object.keys(by).sort((a,b)=>(ref?dmin(a)-dmin(b):0)||ord.indexOf(a)-ord.indexOf(b));
  if(!Array.isArray(S.rSecOpen))S.rSecOpen=[];
- return top+bar+keys.map(s=>{const R=by[s],o=S.rSecOpen.includes(s),fv=R.filter(r=>r.fav).length,dn=R.filter(r=>(S.rlog||[]).some(x=>x.rid===r.id)).length,c=(RSECTS.find(x=>x[0]===s)||[])[1],n=rSecMore[s]||30;
-  return `<div class="rsec"><button class="rsh" data-rsec="${esc(s)}" aria-expanded="${o}"><span class="rst"><b>${esc(s)}</b><small>${R.length} rando${R.length>1?'s':''}${c?' · '+esc(RFLAG[c]||c):''}${ref&&dmin(s)<1e9?` · à ${km1(dmin(s))} km`:''}</small></span>${fv?`<i class="rsb">⭐ ${fv}</i>`:''}${dn?`<i class="rsb ok">✓ ${dn}</i>`:''}<span class="rsa" aria-hidden="true">${o?'▾':'▸'}</span></button>
-  ${o?`<div class="rcl">${R.slice(0,n).map(r=>rCardS(r,ref)).join('')}</div>${R.length>n?`<button class="ghost small" data-rsecmore="${esc(s)}" style="width:100%">Voir plus (${R.length-n})</button>`:''}`:''}</div>`}).join('')}
+ return top+bar+prSel(keys,by,s=>{const R=by[s],o=S.rSecOpen.includes(s),fv=R.filter(r=>r.fav).length,dn=R.filter(r=>(S.rlog||[]).some(x=>x.rid===r.id)).length,c=(RSECTS.find(x=>x[0]===s)||[])[1],n=rSecMore[s]||30;
+  return `<div class="rsec"><button class="rsh" data-rsec="${esc(s)}" aria-expanded="${o}"><span class="rst"><b>${esc(far&&s===RSOTH?'Mes autres randos':s)}</b><small>${R.length} rando${R.length>1?'s':''}${c?' · '+esc(RFLAG[c]||c):''}${ref&&dmin(s)<1e9?` · à ${km1(dmin(s))} km`:''}</small></span>${fv?`<i class="rsb">⭐ ${fv}</i>`:''}${dn?`<i class="rsb ok">✓ ${dn}</i>`:''}<span class="rsa" aria-hidden="true">${o?'▾':'▸'}</span></button>
+  ${o?`<div class="rcl">${R.slice(0,n).map(r=>rCardS(r,ref)).join('')}</div>${R.length>n?`<button class="ghost small" data-rsecmore="${esc(s)}" style="width:100%">Voir plus (${R.length-n})</button>`:''}`:''}</div>`})}
 function rzPanel2(regs){const ref=rzRefPt(),nf=RZP.diff.length+(RZP.dur?1:0)+(RZP.type?1:0)+(RZP.lake?1:0)+(RZP.hut?1:0)+(rReg!=='Toutes'?1:0)+(RZP.ref&&RZP.ref!=='gps'?1:0),
   opt=(v,l)=>`<option value="${esc(v)}"${RZP.ref===v?' selected':''}>${esc(l)}</option>`;let g='',og='';
  RZPL.forEach((p,i)=>{if(p[0]!==g){if(g)og+='</optgroup>';g=p[0];og+=`<optgroup label="${esc(g)}">`}og+=opt('pt:'+i,p[1])});og+='</optgroup>';
@@ -13705,7 +13710,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rloop],[data-rdraw]');if(!b)return;if(b.dataset.rloop!=null)amOpen('loop');else dwSheet()});
 /* 29/12 (point 2) : « 📍 Autour de moi » = une seule fenêtre et une seule liste : réglages communs (amHead), sentiers proches de la distance (osBody),
    puis la carte « Créer une boucle de X km » (lpCard). Ouvrir un sentier puis revenir garde la boucle trouvée ou en cours. */
-function amOpen(k){LP.res=null;LP.busy=false;LP.own=0;LP.s=null;LP.run++;LP.w='';if(RZU.amL)LP.d=+RZU.amL||8;if(RZU.amM)LP.mode=RZU.amM;if(OS2.src==='lieu')OS2.src='';OS2.N=OSN;OS2.dn=0;OS2.cut=0;OS2.ko=new Set();   /* fenêtre rouverte : on repart de la position du moment */
+function amOpen(k,P){LP.res=null;LP.busy=false;LP.own=0;LP.s=null;LP.run++;LP.w='';if(RZU.amL)LP.d=+RZU.amL||8;if(RZU.amM)LP.mode=RZU.amM;if(OS2.src==='lieu')OS2.src='';if(P){OS2.P={lat:P.lat,lon:P.lon,n:P.n};OS2.src=P.src;OS2.pick=null}OS2.N=OSN;OS2.dn=0;OS2.cut=0;OS2.ko=new Set();   /* fenêtre rouverte : on repart de la position du moment */
  osmSheet();sheetIn.scrollTop=0;if(k==='loop'){const c=$('#lpCard');if(c)c.scrollIntoView({block:'start'})}}
 
 /* ---------- 📍 Fractionné au GPS (Timers) : n efforts de m mètres, récup en temps ou en distance ---------- */
@@ -15820,7 +15825,7 @@ function pfEdit(k,f){const F=k==='corps'?[['w','Poids','kg'],['waist','Tour de t
   save();closeSheet();const y=window.scrollY;renderProfil();window.scrollTo(0,y)}}
 
 /* Donner mon avis : S.sig, voir app/avis/avis.js */
-const PVER='01/01/2027 (8)';
+const PVER='01/01/2027 (9)';
 const sigVer=()=>'page du '+PVER+(window.__primalVersion?' · APK '+window.__primalVersion:window.ReactNativeWebView?' · appli Android':' · site');
 function sigScr(){const h=sheet.classList.contains('on')&&sheetIn.querySelector('h2'),b=[...document.querySelectorAll('nav.tabs button')].find(x=>x.getAttribute('aria-current')==='page'),t=s=>{const x=document.querySelector(s);return x&&x.offsetParent?x.textContent.trim():''};
  return [b?b.textContent.trim():'',view==='wods'?t('#catChips [aria-pressed="true"]'):'',view==='wods'?t('#subChips [aria-pressed="true"]'):'',view==='tools'?t('#toolTitle'):'',h?'fenêtre « '+h.textContent.trim()+' »':''].filter(Boolean).join(' › ')}
@@ -18726,6 +18731,108 @@ async function avRecu(keep){if(!keep){openSheet(avHd('Avis reçus')+'<p>Chargeme
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-avfin]'))sigNew('Fin de séance : '+(R&&R.w?R.w.name:''))});
 {const c0=closeSheet;closeSheet=function(){sheet.classList.remove('avz');return c0.apply(this,arguments)}}
 /*FIN-AVIS-JS*/
+/*PRES-JS*/
+/* ===== 01/01/2027 (9) : Rando part de la personne (accord de l'utilisateur) =====
+   Source : app/pres/, recopiée par node app/pres/inserer.cjs. Ne pas modifier ce bloc à la main.
+   En haut de l'onglet, carte « Près de chez toi » (#prCard) : sentiers et randos proches, boucle, carte complète (« Autour de moi »).
+   Lieu : RZU.chez {lat, lon, n, src:'gps'|'lieu'}, sinon le domicile (S.rhome), sinon la carte demande la position ou une ville.
+   Rien n'est cherché en ligne avant ce choix. La recherche est gardée 30 jours dans RZU.osmC (même mémoire que « Autour de moi »).
+   Moins de PRMIN propositions à PRR km (vrai à Bordeaux ou Aurillac) : deuxième recherche à PRR2 km.
+   Randos fournies : bloc « Sélection Alpes et Jura » (prSel, appelée par rListHtml), replié en bas de liste si la première est à plus de PRFAR km. Rien n'est supprimé. */
+const PRR=10,PRR2=30,PRMIN=3,PRAPP=30,PRFAR=80,PRN=4;
+const PR={ed:false,open:false,busy:false,err:false,msg:'',L:[],found:null,tried:new Set(),det:new Set(),gps:0,run:0};
+function prP(){const c=RZU.chez;if(c&&isFinite(c.lat)&&isFinite(c.lon))return c;const h=S.rhome;return h&&isFinite(h.lat)&&isFinite(h.lon)?{lat:h.lat,lon:h.lon,n:h.n||'ton domicile',src:'home'}:null}
+/* loin des randos fournies ? (lieu inconnu = non : la liste reste comme avant) */
+function prFar(){const P=prP();if(!P)return false;return !rArr().some(r=>RSID[r.id]&&r.pts&&r.pts[0]&&hav([P.lat,P.lon],r.pts[0])<=PRFAR)}
+const prZ=P=>({lat:Math.round(P.lat*100)/100,lon:Math.round(P.lon*100)/100});
+const prHas=(P,R)=>{const z=osC().osmC[osKey(prZ(P),R)];return !!z&&Date.now()-z.at<OSTTL};
+const prRad=P=>prHas(P,PRR2)?PRR2:PRR;
+/* rayon de la carte, quel que soit celui réglé dans « Autour de moi » */
+function prWith(P,f){const r=osmR,on=OS2.on;osmR=prRad(P);try{OS2.on=osCached(P)||[];return f()}finally{osmR=r;OS2.on=on}}
+function prItems(P){const u=x=>x.done?1:0,R=prRad(P),seen=new Set();
+ return prWith(P,()=>osItems(P)).filter(x=>{if(x.bad)return false;if(x.k==='app')return x.km<=PRAPP&&!((osEff(x)||{}).dist>25);if(x.km>R||x.n==='Sentier sans nom'||/\(acc[èe]s|variante|liaison/i.test(x.n))return false;
+  if(x.net==='Itinéraire international'||x.net==='Itinéraire national (GR)'||osLongN(x.n))return false;
+  const e=osEff(x),t=x.dt?parseFloat(String(x.dt).replace(',','.')):0;if(e)return e.dist<=25&&x.dist>=1;if(t&&t<1)return false;
+  return !(t>25)&&!(x.bb&&hav([x.bb[0],x.bb[1]],[x.bb[2],x.bb[3]])>25)}).sort((a,b)=>u(a)-u(b)||a.km-b.km).filter(x=>{const k=srN(x.n);return !seen.has(k)&&seen.add(k)})}
+function prForm(P){return `<div class="oswh"><input id="prQ" type="search" list="prPl" placeholder="Ta ville (ex. Bordeaux)" autocomplete="off" aria-label="Ta ville"><datalist id="prPl">${RZPL.filter(p=>p[0]==='Villes').map(p=>`<option value="${esc(p[1])}">`).join('')}</datalist><button data-pr="ville">OK</button></div>
+ <button class="pri" data-pr="gps" style="width:100%;min-height:48px;margin-top:6px">📍 Utiliser ma position</button>
+ ${S.rhome&&RZU.chez?`<button class="ghost" data-pr="home" style="width:100%;margin-top:6px">🏠 ${esc(S.rhome.n||'Mon domicile')}</button>`:''}
+ ${PR.found?PR.found.map((f,i)=>`<button class="ghost prf" data-pr="pick" data-i="${i}">${esc(f.n)}</button>`).join(''):''}
+ ${P?'<button class="ghost small" data-pr="cancel" style="width:100%;margin-top:6px">Annuler</button>':''}
+ <p class="small mute" style="margin:8px 0 0">Ce lieu reste sur ton téléphone. Pour trouver les sentiers, la zone (à 1 km près) est demandée à OpenStreetMap.</p>`}
+function prCard(){const P=prP();let b;
+ if(!P||PR.ed)b=`<p class="small" style="margin:0 0 8px">${P?'Chercher les randos près de :':'Dis-moi où tu es : je te montre les sentiers et les boucles à côté, partout en France et ailleurs.'}</p>${prForm(P)}`;
+ else{const A=prItems(P);PR.L=A.slice(0,PRN);
+  b=`${PR.L.length&&prRad(P)===PRR2?`<p class="small mute" style="margin:0 0 8px">Peu de sentiers balisés tout près : voici jusqu’à ${PRR2} km.</p>`:''}${PR.L.length?PR.L.map(osCard).join(''):PR.busy?'':`<div class="empty">Pas de sentier balisé trouvé à moins de ${prRad(P)} km. Crée ta boucle, ou cherche plus loin sur la carte.</div>`}
+  <div class="row"><button class="grow pri" data-pr="loop" style="min-height:48px">🔁 Créer une boucle</button><button class="grow" data-pr="all" style="min-height:48px">🗺️ Voir tout${A.length>PRN?' ('+A.length+')':''}</button></div>
+  ${PR.err?'<button class="ghost" data-pr="retry" style="width:100%;margin-top:6px">↻ Réessayer</button>':''}`}
+ return `<div class="card" id="prCard"><div class="prh"><div><b>Près de chez toi</b>${P&&!PR.ed?`<small>📍 ${esc(P.src==='gps'?'Ta position':P.n)}</small>`:''}</div>${P&&!PR.ed?'<button class="ghost small" data-pr="edit">Changer</button>':''}</div>
+ <p class="small mute" id="prMsg" aria-live="polite">${esc(PR.msg)}</p>${b}</div>`}
+function prDraw(){const c=$('#prCard');if(c)c.outerHTML=prCard()}
+const prSay=t=>{PR.msg=t;const m=$('#prMsg');if(m)m.textContent=t};
+function prSet(c){RZU.chez=c;PR.ed=false;PR.found=null;PR.err=false;PR.msg='';PR.run++;PR.busy=false;rzUSave();renderWods()}
+/* après l'affichage : position rafraîchie une fois par ouverture si elle a été choisie, puis sentiers en ligne s'ils ne sont pas déjà gardés */
+function prGo(force){const P=prP();if(!P||PR.ed||!$('#prCard'))return;
+ if(P.src==='gps'&&!PR.gps&&!osmOnClaude()){PR.gps=1;rzLocate(ok=>{const c=RZU.chez;if(ok&&c&&c.src==='gps'&&hav([c.lat,c.lon],[rzGps.lat,rzGps.lon])>2)prSet(prGpsP())})}
+ prFind(P,force)}
+const prR3=v=>Math.round(v*1e3)/1e3,prGpsP=()=>({lat:prR3(rzGps.lat),lon:prR3(rzGps.lon),n:'ta position',src:'gps'});
+async function prFind(P,force){if(PR.busy)return;const Z=prZ(P),few=()=>prItems(P).length<PRMIN,todo=()=>force||!prHas(P,PRR)&&!prHas(P,PRR2)?PRR:!prHas(P,PRR2)&&few()?PRR2:0;let R=todo();
+ if(!R){prDet();return}
+ if(!force&&PR.tried.has(osKey(Z,R))||osmOnClaude())return;
+ if(navigator.onLine===false){prSay('Pas de réseau : seules les randos déjà sur ton téléphone s’affichent.');return}
+ PR.busy=true;PR.err=false;const run=++PR.run;prSay('Recherche des sentiers autour de toi…');
+ const slow=setTimeout(()=>{if(run===PR.run)prSay('Le serveur d’OpenStreetMap est chargé, patiente (jusqu’à 1 minute)…')},8000);
+ try{while(R&&run===PR.run){PR.tried.add(osKey(Z,R));force=false;await prAsk(Z,R);R=R===PRR2?0:todo()}if(run===PR.run)PR.msg=''}
+ catch(e){if(run===PR.run){PR.err=true;PR.msg='⚠ OpenStreetMap ne répond pas pour l’instant. Tu peux réessayer dans un moment.'}}
+ finally{clearTimeout(slow)}
+ if(run!==PR.run)return;PR.busy=false;prDraw();prDet()}
+/* une seule zone demandée ; même forme que la mémoire de osOnline */
+async function prAsk(Z,R){const d=R/111.2,e=R/(111.2*Math.cos(Z.lat*Math.PI/180)),C=osC().osmC,L=[];
+ const j=await osmQ(`[out:json][timeout:50];relation["route"~"^(hiking|foot)$"](${[Z.lat-d,Z.lon-e,Z.lat+d,Z.lon+e].map(v=>v.toFixed(4)).join(',')});out tags bb;`);
+ for(const r of j.elements||[]){if(r.type!=='relation')continue;const x=osmItem(r,Z);if(!x||x.km>R)continue;const g=r.bounds;x.bb=g?[g.minlat,g.minlon,g.maxlat,g.maxlon]:null;if(osBad(r.tags||{}))x.bad=1;delete x.km;L.push(x)}
+ C[osKey(Z,R)]={at:Date.now(),lat:Z.lat,lon:Z.lon,R,L};for(const k of Object.keys(C).sort((a,b)=>C[b].at-C[a].at).slice(6))delete C[k];rzUSave()}
+/* longueur et montée des fiches affichées seulement ; 3 passages au plus, car un sentier mesuré trop long laisse sa place */
+async function prDet(){if(!$('#prCard')||PR.ed||PR.dt)return;PR.dt=1;const run=PR.run;
+ try{for(let i=0;i<3&&run===PR.run;i++){const Q=PR.L.filter(x=>x.k!=='app'&&x.dist==null&&!PR.det.has(x.id));if(!Q.length)break;Q.forEach(x=>PR.det.add(x.id));const p=osDet(Q);prDraw();await p;prDraw()}}
+ finally{PR.dt=0;if(run!==PR.run)prDet()}}
+async function prVille(){const q=(($('#prQ')||{}).value||'').trim();if(!q)return;const n=srN(q),p=RZPL.find(x=>x[0]==='Villes'&&srN(x[1])===n);
+ if(p){prSet({lat:p[2],lon:p[3],n:p[1],src:'lieu'});return}
+ if(osmOnClaude()||navigator.onLine===false){prSay('⚠ Pas de réseau : choisis une ville de la liste.');return}
+ prSay('Recherche de « '+q+' »…');
+ try{const j=await osmFetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+encodeURIComponent(q),{},15000),seen=new Set();
+  const F=(Array.isArray(j)?j:[]).map(r=>{const d=String(r.display_name||q).split(',').map(s=>s.trim());return {lat:prR3(+r.lat),lon:prR3(+r.lon),n:d[0],full:d.length>3?[d[0],...d.slice(-3).filter(s=>!/^\d/.test(s))].join(', '):d.join(', ')}}).filter(f=>isFinite(f.lat)&&isFinite(f.lon)&&!seen.has(f.full)&&seen.add(f.full));
+  if(!PR.ed&&prP())return;
+  if(!F.length){prSay('⚠ Lieu introuvable. Essaie un autre nom.');return}
+  if(F.length===1){prSet({lat:F[0].lat,lon:F[0].lon,n:F[0].n,src:'lieu'});return}
+  PR.found=F.map(f=>({lat:f.lat,lon:f.lon,s:f.n,n:f.full}));PR.msg='Touche le bon lieu :';prDraw()}
+ catch(e){prSay('⚠ Recherche du lieu impossible pour l’instant. Choisis une ville de la liste, ou ta position.')}}
+function prOpen(k){const P=prP();amOpen(k,{lat:P.lat,lon:P.lon,n:P.src==='gps'?'ta position':P.n,src:P.src==='gps'?'gps':'lieu'})}
+function prTrail(k,id){if(k==='app'){openRandoSheet(id);return}const x=PR.L.find(y=>y.k===k&&String(y.id)===id),P=prP();if(!x||!P)return;
+ OS2.P={lat:P.lat,lon:P.lon,n:P.n};OS2.src=P.src==='gps'?'gps':'lieu';
+ openSheet(`<div class="hd"><h2>${esc(x.n)}</h2><button class="ghost" data-a="close" aria-label="Fermer">✕</button></div><p class="small mute" id="osMsg"></p>`);
+ sheetIn.oninput=sheetIn.onchange=null;sheetIn.onclick=e=>{if(e.target.closest('[data-a="close"]'))closeSheet()};
+ if(navigator.onLine===false){$('#osMsg').textContent='⚠ Pas de réseau : le tracé se chargera quand tu seras connecté.';return}
+ osmPreview({id:+x.id,n:x.n,net:x.net||''})}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('#prCard,[data-prsel]');if(!c)return;
+ if(c.dataset.prsel!=null){PR.open=!PR.open;renderWods();return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.osk){prTrail(d.osk,d.osi);return}
+ switch(d.pr){
+  case 'edit':PR.ed=true;PR.found=null;PR.msg='';prDraw();break;
+  case 'cancel':PR.ed=false;PR.found=null;PR.msg='';prDraw();prGo();break;
+  case 'home':prSet(null);break;
+  case 'ville':prVille();break;
+  case 'pick':{const f=PR.found&&PR.found[+d.i];if(f)prSet({lat:f.lat,lon:f.lon,n:f.s,src:'lieu'});break}
+  case 'gps':if(osmOnClaude()){prSay('⚠ Position bloquée dans claude.ai : écris ta ville.');break}prSay('Recherche de ta position…');PR.gps=1;rzLocate((ok,m)=>{if(ok)prSet(prGpsP());else prSay('⚠ '+(m||'Position introuvable.')+' Tu peux écrire ta ville.')});break;
+  case 'loop':prOpen('loop');break;
+  case 'all':prOpen();break;
+  case 'retry':PR.err=false;prGo(true);prDraw();break}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='prQ'){e.preventDefault();prVille()}});
+/* blocs des randos fournies ; H(s) dessine un secteur, keys = secteurs déjà triés */
+function prSel(keys,by,H){const A=keys.filter(s=>s!==RSOTH),O=keys.filter(s=>s===RSOTH).map(H).join(''),n=A.reduce((t,s)=>t+by[s].length,0);if(!A.length)return O;
+ if(!prFar())return `<div class="lab prl">Sélection Alpes et Jura</div>${A.map(H).join('')}${O}`;
+ return `${O}<div class="rsec"><button class="rsh" data-prsel aria-expanded="${PR.open}"><span class="rst"><b>Sélection Alpes et Jura</b><small>${n} randos · pour tes vacances à la montagne</small></span><span class="rsa" aria-hidden="true">${PR.open?'▾':'▸'}</span></button></div>${PR.open?`<div class="prs">${A.map(H).join('')}</div>`:''}`}
+{const _h=rListHtml;rListHtml=function(){if(S.rrun||rSelMode)return _h();setTimeout(()=>prGo(),0);return prCard()+_h()}}
+/*FIN-PRES-JS*/
 /* ---------- démarrage ---------- */
 renderWods();renderTimers();renderRest();setSync('local');
 /* 31/12 : classe nofont tant que les lettres des boutons du haut ne sont pas chargées (sans Internet : elle reste) */
